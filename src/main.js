@@ -117,7 +117,7 @@ function readyToHide(startedAt) {
   return performance.now() - startedAt >= splashFloor;
 }
 const splashStartedAt = performance.now();
-(function waitForFirstScreen(attempts = 40) {
+(function waitForFirstScreen(attempts = 250) {
   if (splashHidden) return;
   const hasScreen = document.querySelector('.page, .empty-wrap');
   if (hasScreen && readyToHide(splashStartedAt)) {
