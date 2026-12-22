@@ -7,6 +7,7 @@ import { parseBackup, backupSummary } from '../lib/backupFormat.js';
 import { clearAll } from '../lib/db.js';
 import { currentTheme, setTheme } from '../utils/theme.js';
 import { logoSrc } from '../utils/assets.js';
+import { checkForUpdate, applyPendingUpdate } from '../lib/appUpdate.js';
 import { useSessions } from '../composables/useSessions.js';
 import { useExercises } from '../composables/useExercises.js';
 import { useEquipment } from '../composables/useEquipment.js';
@@ -109,6 +110,26 @@ async function onExportCsv(kind) {
   }
 }
 
+async function onCheckUpdate() {
+  showToast('正在检查…');
+  const result = await checkForUpdate();
+  if (result === 'update') {
+    showConfirmDialog({
+      title: 'fitlog 上新了',
+      message: '发现新版本，更新一下用最新版',
+      confirmButtonText: '立即更新',
+      showCancelButton: false,
+      closeOnClickOverlay: false
+    })
+      .then(() => applyPendingUpdate())
+      .catch(() => {});
+  } else if (result === 'latest') {
+    showToast('已经是最新版本');
+  } else {
+    showToast('检查失败，稍后再试');
+  }
+}
+
 function onClear() {
   showConfirmDialog({
     title: '清空全部数据？',
@@ -161,6 +182,9 @@ function onClear() {
       </div>
 
       <div class="section-title">关于</div>
+      <div class="card card--list">
+        <van-cell title="检查更新" :label="buildLabel ? `本地构建 ${buildLabel}` : '看看有没有新版本'" is-link @click="onCheckUpdate" />
+      </div>
       <div class="card about-card">
         <div class="about-brand">
           <div class="about-mark">

@@ -1,5 +1,5 @@
 import { createApp } from 'vue';
-import { showConfirmDialog, showToast } from 'vant';
+import { showToast } from 'vant';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.vue';
 import router from './router';
@@ -8,6 +8,7 @@ import 'vant/es/toast/style';
 import './styles/global.css';
 import { isIgnorableError } from './lib/errors';
 import { initTheme } from './utils/theme';
+import { bindAppUpdate, markNeedRefresh } from './lib/appUpdate.js';
 import { seedIfEmpty } from './lib/seed';
 
 initTheme();
@@ -37,45 +38,12 @@ window.addEventListener('error', (event) => {
   reportError(event.error, 'window.error');
 });
 
-const buildDate = new Date(__APP_BUILD_TIME__);
-const buildLabel = Number.isNaN(buildDate.getTime())
-  ? ''
-  : buildDate.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-let refreshPrompting = false;
-
 const updateSW = registerSW({
   onNeedRefresh() {
-    if (refreshPrompting) return;
-    refreshPrompting = true;
-    showConfirmDialog({
-      title: 'fitlog 上新了',
-      message: buildLabel ? `更新一下用新版本（${buildLabel}）` : '更新一下用新版本',
-      confirmButtonText: '立即更新',
-      showCancelButton: false,
-      closeOnClickOverlay: false
-    })
-      .then(() => updateSW(true))
-      .catch(() => {})
-      .finally(() => {
-        refreshPrompting = false;
-      });
+    markNeedRefresh();
   },
   onRegisteredSW(_swUrl, registration) {
-    if (!registration) return;
-    const checkForUpdate = () => {
-      if (document.visibilityState === 'visible') registration.update();
-    };
-    document.addEventListener('visibilitychange', checkForUpdate);
-    window.setInterval(checkForUpdate, 60 * 60 * 1000);
-  },
-  onOfflineReady() {
-    showToast('离线也能记训练啦');
+    bindAppUpdate({ apply: updateSW, reg: registration });
   }
 });
 
