@@ -62,6 +62,15 @@ test('解析容忍缺字段与非数组数据', () => {
   assert.deepEqual(parsed.plans, []);
 });
 
+test('解析兼容 BOM、前后空白与二次编码文本', () => {
+  const payload = buildBackupPayload(data);
+  const text = serializeBackup(payload);
+  assert.equal(parseBackup('\uFEFF  ' + text + '\n').sessions.length, 1);
+  assert.equal(parseBackup(JSON.stringify(text)).sessions.length, 1);
+  assert.throws(() => parseBackup('null'), /内容不对/);
+  assert.throws(() => parseBackup('[]'), /内容不对/);
+});
+
 test('备份文件名与扩展名', () => {
   const name = backupFileName(new Date(2026, 0, 2, 9, 5));
   assert.ok(name.startsWith('fitlog-20260102-0905'));

@@ -45,12 +45,20 @@ export function serializeBackup(payload) {
 
 export function parseBackup(text) {
   let raw;
+  const source = String(text ?? '').replace(/^\uFEFF/, '').trim();
   try {
-    raw = JSON.parse(String(text || ''));
+    raw = JSON.parse(source);
   } catch (err) {
     throw new Error('备份文件读不出来，确认是 fitlog 导出的 .fitlogbackup');
   }
-  if (!raw || typeof raw !== 'object') throw new Error('备份文件内容不对');
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw.replace(/^\uFEFF/, '').trim());
+    } catch (err) {
+      raw = null;
+    }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('备份文件内容不对');
   if (raw.app !== BACKUP_APP) throw new Error('这不是 fitlog 的备份文件');
   if (raw.kind !== BACKUP_KIND) throw new Error('暂不支持这种备份类型');
   if (Number(raw.schemaVersion) > BACKUP_SCHEMA_VERSION) {

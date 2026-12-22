@@ -50,8 +50,8 @@ def compose(path, w, h, logo_w):
         write_png_rgba(path, w, h, canvas)
 
 
-def make_icon(path, size):
-    compose(path, size, size, size * 0.72)
+def make_icon(path, size, ratio=0.86):
+    compose(path, size, size, size * ratio)
 
 
 def make_splash(path, w, h):
@@ -71,6 +71,7 @@ def main():
     make_icon(os.path.join(OUT_DIR, 'icon-192.png'), 192)
     make_icon(os.path.join(OUT_DIR, 'apple-touch-icon.png'), 180)
     make_icon(os.path.join(DESIGN_DIR, 'fitlog-icon.png'), 512)
+    make_icon(os.path.join(OUT_DIR, 'icon-512-maskable.png'), 512, 0.72)
     for w, h in SPLASH_SIZES:
         make_splash(os.path.join(OUT_DIR, 'splash-%dx%d.jpg' % (w, h)), w, h)
     make_og(os.path.join(OUT_DIR, 'og-image.jpg'), 1200, 630)

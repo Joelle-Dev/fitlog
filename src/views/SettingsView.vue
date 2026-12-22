@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showToast, showConfirmDialog } from 'vant';
 import { exportBackup, importBackup, exportCsv, saveBlob } from '../lib/dataClient.js';
-import { parseBackup, backupSummary, isBackupFile } from '../lib/backupFormat.js';
+import { parseBackup, backupSummary } from '../lib/backupFormat.js';
 import { clearAll } from '../lib/db.js';
 import { currentTheme, setTheme } from '../utils/theme.js';
 import { logoSrc } from '../utils/assets.js';
@@ -61,10 +61,6 @@ async function onFileChange(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
-  if (!isBackupFile(file.name)) {
-    showToast('请选择 .fitlogbackup 备份文件');
-    return;
-  }
   if (file.size > 100 * 1024 * 1024) {
     showToast('备份文件太大了');
     return;
@@ -151,7 +147,13 @@ function onClear() {
         <van-cell title="CSV · 课次汇总" label="每次训练一行" is-link @click="onExportCsv('sessions')" />
         <van-cell title="CSV · 组明细" label="每组训练一行，可做透视表" is-link @click="onExportCsv('sets')" />
       </div>
-      <input ref="fileInput" type="file" accept=".fitlogbackup,application/json" class="hidden-input" @change="onFileChange" />
+      <input
+        ref="fileInput"
+        type="file"
+        accept=".fitlogbackup,.json,application/json,text/plain"
+        class="hidden-input"
+        @change="onFileChange"
+      />
 
       <div class="section-title">危险区</div>
       <div class="card card--list card--danger">
