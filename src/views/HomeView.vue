@@ -174,22 +174,12 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   position: sticky;
   top: 0;
   z-index: 20;
-  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: calc(10px + env(safe-area-inset-top)) var(--pad-x) 10px;
-  border-bottom: 1px solid rgba(26, 50, 73, 0.04);
-}
-
-.home-head::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
   background: var(--nav-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(26, 50, 73, 0.04);
 }
 
 .home-brand {
@@ -412,8 +402,6 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   justify-content: center;
   padding: 28px;
   background: rgba(15, 31, 48, 0.5);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .logo-preview-card {

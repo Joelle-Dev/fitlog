@@ -51,8 +51,6 @@ function go(item) {
   align-items: stretch;
   padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
   background: var(--bar-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid rgba(26, 50, 73, 0.04);
   border-radius: 24px 24px 0 0;
   box-shadow: 0 -8px 30px rgba(26, 50, 73, 0.07);
