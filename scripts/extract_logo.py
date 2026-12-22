@@ -4,7 +4,7 @@
 #   2. 估计底色 → 找与主体分离的小角标 / 水印（连通域）
 #   3. 只把这些小角标涂成底色（主体像素一律不动，浅色渐变 / 高光 / 彩色全保留）
 #   4. 按主体包围盒 + 均匀留边裁剪
-#   5. 输出 design/fitlog-logo.png（1024 母版）、public/icons/logo.png（512 应用内 logo）
+#   5. 输出 design/fitlog-logo.png（1024 母版）、public/icons/logo.jpg（512 应用内 logo，JPEG 体积更小）
 #      以及 design/fitlog-logo.json（记录底色，供 make_icons.py 使用）
 import json
 import os
@@ -13,12 +13,12 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from png_util import load_rgba, write_png_rgba, scale_rgba
+from png_util import load_rgba, write_png_rgba, write_jpeg, scale_rgba
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'design', 'fit-source.jpeg')
 MASTER = os.path.join(ROOT, 'design', 'fitlog-logo.png')
-PUBLIC = os.path.join(ROOT, 'public', 'icons', 'logo.png')
+PUBLIC = os.path.join(ROOT, 'public', 'icons', 'logo.jpg')
 META = os.path.join(ROOT, 'design', 'fitlog-logo.json')
 
 DETECT_TOL = 30           # 与底色最大通道差 ≥ 此值算作内容（用于找主体与角标）
@@ -168,7 +168,7 @@ def main():
 
     ps = min(1.0, PUBLIC_SIDE / side)
     pw, ph = max(1, round(cw * ps)), max(1, round(ch * ps))
-    write_png_rgba(PUBLIC, pw, ph, scale_rgba(cw, ch, crop, pw, ph))
+    write_jpeg(PUBLIC, pw, ph, scale_rgba(cw, ch, crop, pw, ph))
 
     with open(META, 'w') as fh:
         json.dump(

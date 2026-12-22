@@ -110,7 +110,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,png,jpg,jpeg,svg,ico,json,webmanifest,fitlogbackup}'],
-          globIgnores: ['icons/splash-*', 'icons/og-image.png'],
+          globIgnores: ['icons/splash-*', 'icons/og-image.jpg'],
           ignoreURLParametersMatching: [/^v$/],
           cleanupOutdatedCaches: true
         }

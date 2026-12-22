@@ -42,18 +42,18 @@ VITE_APP_PUBLIC_URL=https://你的地址/ npm run build:docs
 **Logo 与图标**：`design/fit-source.jpeg` 是原始 logo。依次执行：
 
 ```bash
-python3 scripts/extract_logo.py   # 保留底色、去掉角标水印并裁剪 → design/fitlog-logo.png + public/icons/logo.png
+python3 scripts/extract_logo.py   # 保留底色、去掉角标水印并裁剪 → design/fitlog-logo.png + public/icons/logo.jpg
 python3 scripts/make_icons.py     # 由 logo 生成图标 / og 图 / 17 个 iOS 启动图（同底色 #fdf3f1）
 ```
 
-应用内 logo（首页头部、设置页、启动页）统一引用 `public/icons/logo.png`（不透明 PNG，保留原图底色 `#fdf3f1`，右下角「豆包AI生成」水印已随裁剪去掉）。脚本纯标准库实现（JPEG 转换借用 macOS `sips`），换 logo 只需替换 `design/fit-source.jpeg` 后重跑两步。
+应用内 logo（首页头部、设置页、启动页）统一引用 `public/icons/logo.jpg`（不透明 JPEG，保留原图底色 `#fdf3f1`，右下角「豆包AI生成」水印已随裁剪去掉）。脚本纯标准库实现（JPEG 转换借用 macOS `sips`），换 logo 只需替换 `design/fit-source.jpeg` 后重跑两步。
 
 ```bash
-python3 scripts/extract_logo.py   # 抠掉米白背景 → 透明母版 design/fitlog-logo.png + public/icons/logo.png
+python3 scripts/extract_logo.py   # 抠掉米白背景 → 母版 design/fitlog-logo.png + public/icons/logo.jpg
 python3 scripts/make_icons.py     # 由透明 logo 生成图标 / og 图 / 17 个 iOS 启动图
 ```
 
-应用内 logo（首页头部、设置页、启动页）统一引用 `public/icons/logo.png`；图标与启动图用米白底（#fff6ef）衬托黑色 logo。脚本纯标准库实现（JPEG 转换借用 macOS `sips`），换 logo 只需替换 `design/fit-source.jpeg` 后重跑两步。
+应用内 logo（首页头部、设置页、启动页）统一引用 `public/icons/logo.jpg`；图标与启动图用米白底（#fff6ef）衬托黑色 logo。脚本纯标准库实现（JPEG 转换借用 macOS `sips`），换 logo 只需替换 `design/fit-source.jpeg` 后重跑两步。
 
 ## 预置数据（种子备份）
 

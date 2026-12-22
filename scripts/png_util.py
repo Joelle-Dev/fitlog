@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # 纯标准库 PNG 读写 + 缩放/合成，供 logo 提取与图标生成脚本共用。
+import os
 import struct
+import subprocess
+import tempfile
 import zlib
 
 
@@ -88,9 +91,13 @@ def load_rgba(path):
 def write_png_rgba(path, w, h, buf):
     raw = bytearray()
     stride = w * 4
+    prev = bytes(stride)
     for y in range(h):
-        raw.append(0)
-        raw += buf[y * stride:(y + 1) * stride]
+        line = bytes(buf[y * stride:(y + 1) * stride])
+        raw.append(2)
+        for i in range(stride):
+            raw.append((line[i] - prev[i]) & 255)
+        prev = line
 
     def chunk(tag, data):
         out = struct.pack('>I', len(data)) + tag + data
@@ -101,6 +108,22 @@ def write_png_rgba(path, w, h, buf):
     png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b'')
     with open(path, 'wb') as fh:
         fh.write(png)
+
+
+def write_jpeg(path, w, h, buf, quality=85):
+    """把不透明 RGBA 像素经 macOS sips 写成 JPEG（比 PNG 小很多）。"""
+    tmp = tempfile.NamedTemporaryFile(suffix='.png', delete=False)
+    tmp.close()
+    try:
+        write_png_rgba(tmp.name, w, h, buf)
+        subprocess.run(
+            ['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', str(quality), tmp.name, '--out', path],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+    finally:
+        os.unlink(tmp.name)
 
 
 def solid_canvas(w, h, color):

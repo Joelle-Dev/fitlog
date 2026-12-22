@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 用 design/fitlog-logo.png（透明背景 logo 母版）生成：
-#   public/icons/icon-512.png、icon-192.png、apple-touch-icon.png、og-image.png、splash-*.png
+#   public/icons/icon-512.png、icon-192.png、apple-touch-icon.png、og-image.jpg、splash-*.jpg
 #   design/fitlog-icon.png
 # 图标与启动图用米白底（与 logo 原底色一致），避免黑色 logo 在透明底上不可见。
 import json
@@ -8,7 +8,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from png_util import load_rgba, write_png_rgba, scale_rgba, solid_canvas, paste_over
+from png_util import load_rgba, write_png_rgba, write_jpeg, scale_rgba, solid_canvas, paste_over
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGO = os.path.join(ROOT, 'design', 'fitlog-logo.png')
@@ -44,7 +44,10 @@ def compose(path, w, h, logo_w):
     th = max(1, round(tw / ASPECT))
     canvas = solid_canvas(w, h, BG)
     paste_over(canvas, w, h, scaled_logo(tw, th), tw, th, w / 2, h / 2)
-    write_png_rgba(path, w, h, canvas)
+    if path.endswith('.jpg'):
+        write_jpeg(path, w, h, canvas)
+    else:
+        write_png_rgba(path, w, h, canvas)
 
 
 def make_icon(path, size):
@@ -69,8 +72,8 @@ def main():
     make_icon(os.path.join(OUT_DIR, 'apple-touch-icon.png'), 180)
     make_icon(os.path.join(DESIGN_DIR, 'fitlog-icon.png'), 512)
     for w, h in SPLASH_SIZES:
-        make_splash(os.path.join(OUT_DIR, 'splash-%dx%d.png' % (w, h)), w, h)
-    make_og(os.path.join(OUT_DIR, 'og-image.png'), 1200, 630)
+        make_splash(os.path.join(OUT_DIR, 'splash-%dx%d.jpg' % (w, h)), w, h)
+    make_og(os.path.join(OUT_DIR, 'og-image.jpg'), 1200, 630)
     print('icons written to', OUT_DIR, '(logo %dx%d, bg #%02x%02x%02x)' % (L_W, L_H, BG[0], BG[1], BG[2]))
 
 

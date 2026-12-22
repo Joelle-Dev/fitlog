@@ -5,5 +5,5 @@ export function assetUrl(path) {
 
 export function logoSrc() {
   const version = typeof __APP_ICON_VERSION__ === 'string' ? __APP_ICON_VERSION__ : '';
-  return `${assetUrl('icons/logo.png')}${version ? `?v=${version}` : ''}`;
+  return `${assetUrl('icons/logo.jpg')}${version ? `?v=${version}` : ''}`;
 }
