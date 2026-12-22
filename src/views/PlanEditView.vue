@@ -200,9 +200,9 @@ function onDelete() {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-  background: var(--navy);
-  color: var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
   font-size: 11px;
   font-weight: 800;
   display: inline-flex;

@@ -49,12 +49,13 @@ function go(item) {
   z-index: 50;
   display: flex;
   align-items: stretch;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
   background: var(--bar-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid var(--line);
-  box-shadow: 0 -8px 24px rgba(16, 40, 63, 0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(26, 50, 73, 0.04);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -8px 30px rgba(26, 50, 73, 0.07);
 }
 
 .tab {
@@ -77,10 +78,12 @@ function go(item) {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
-  font-size: 21px;
+  width: 42px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 20px;
   line-height: 1;
-  transition: transform 0.15s ease;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
 
 .tab.is-active {
@@ -89,6 +92,7 @@ function go(item) {
 }
 
 .tab.is-active .tab-icon {
+  background: var(--accent-soft);
   transform: translateY(-1px);
 }
 
@@ -98,10 +102,10 @@ function go(item) {
   margin-top: -24px;
   margin-bottom: 1px;
   border-radius: 50%;
-  background: var(--accent);
+  background: linear-gradient(135deg, #abeb62 0%, #8ad73a 100%);
   color: var(--accent-ink);
   font-size: 23px;
-  box-shadow: 0 8px 18px rgba(95, 165, 20, 0.36), 0 0 0 4px var(--surface);
+  box-shadow: 0 8px 18px rgba(95, 165, 20, 0.28), 0 0 0 4px var(--surface);
   transition: transform 0.15s ease;
 }
 

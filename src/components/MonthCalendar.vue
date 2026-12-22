@@ -138,7 +138,7 @@ function cellLabel(day) {
   height: 50px;
   padding: 0;
   border: none;
-  border-radius: 13px;
+  border-radius: 14px;
   background: transparent;
   color: var(--ink);
   display: flex;
@@ -200,12 +200,13 @@ function cellLabel(day) {
   background: rgba(136, 214, 50, 0.1);
 }
 
+
 .cal-cell.has-training .cal-num {
   font-weight: 800;
 }
 
 .cal-cell.is-today {
-  box-shadow: inset 0 0 0 1.5px var(--accent-strong);
+  box-shadow: inset 0 0 0 1.5px rgba(116, 190, 42, 0.72);
 }
 
 .cal-cell.is-today .cal-num {
@@ -214,8 +215,8 @@ function cellLabel(day) {
 }
 
 .cal-cell.is-selected {
-  background: var(--accent);
-  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.28);
+  background: linear-gradient(135deg, #a7e65c 0%, #89d73a 100%);
+  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.22);
 }
 
 .cal-cell.is-selected .cal-num,

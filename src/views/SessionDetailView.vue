@@ -241,7 +241,7 @@ function onDelete() {
 .notes {
   margin-top: 15px;
   padding: 12px 13px;
-  border-radius: 13px;
+  border-radius: 15px;
   background: var(--surface-2);
 }
 
@@ -272,9 +272,9 @@ function onDelete() {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-  background: var(--navy);
-  color: var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
   font-size: 11px;
   font-weight: 800;
   display: inline-flex;
@@ -331,7 +331,7 @@ function onDelete() {
 }
 
 .set-table {
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface-2);
   padding: 2px 12px;
 }
@@ -393,7 +393,7 @@ function onDelete() {
 .cue-box {
   margin-top: 12px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface-2);
 }
 

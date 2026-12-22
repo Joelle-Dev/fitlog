@@ -64,15 +64,15 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0b1522;
-  --bg-top: #0f1d2e;
-  --surface: #132234;
-  --surface-2: #192b40;
-  --ink: #e9f0f6;
-  --ink-soft: #b8c8d8;
-  --sub: #8a9fb6;
-  --line: #22364c;
-  --line-strong: #2f4762;
+  --bg: #0d1928;
+  --bg-top: #112236;
+  --surface: #16283c;
+  --surface-2: #1d3249;
+  --ink: #eaf2f9;
+  --ink-soft: #bfd0e1;
+  --sub: #91a6bd;
+  --line: #293f57;
+  --line-strong: #38536f;
   --accent: #88d632;
   --accent-strong: #9be24a;
   --accent-soft: rgba(136, 214, 50, 0.16);
@@ -92,27 +92,27 @@
   --van-text-color: #e9f0f6;
   --van-text-color-2: #8a9fb6;
   --van-text-color-3: #5f7590;
-  --van-background: #0b1522;
-  --van-background-2: #132234;
-  --van-border-color: #22364c;
-  --van-cell-background: #132234;
+  --van-background: #0d1928;
+  --van-background-2: #16283c;
+  --van-border-color: #293f57;
+  --van-cell-background: #16283c;
   --van-cell-text-color: #e9f0f6;
-  --van-cell-label-color: #8a9fb6;
-  --van-popup-background: #132234;
-  --van-nav-bar-background: rgba(11, 21, 34, 0.88);
+  --van-cell-label-color: #91a6bd;
+  --van-popup-background: #16283c;
+  --van-nav-bar-background: rgba(13, 25, 40, 0.88);
   --van-nav-bar-title-text-color: #e9f0f6;
   --van-nav-bar-text-color: #b8c8d8;
   --van-nav-bar-icon-color: #e9f0f6;
-  --van-action-sheet-background: #132234;
+  --van-action-sheet-background: #16283c;
   --van-field-input-text-color: #e9f0f6;
   --van-field-placeholder-text-color: #6f859c;
-  --van-search-content-background: #192b40;
+  --van-search-content-background: #1d3249;
   --van-tabs-bottom-bar-color: #88d632;
   --van-tab-text-color: #8a9fb6;
   --van-tab-active-text-color: #e9f0f6;
-  --van-stepper-background: #192b40;
+  --van-stepper-background: #1d3249;
   --van-stepper-input-background: transparent;
-  --van-tabbar-background: #132234;
+  --van-tabbar-background: #16283c;
 }
 
 * {

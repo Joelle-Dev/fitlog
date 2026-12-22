@@ -32,7 +32,7 @@ defineProps({
   align-items: center;
   justify-content: center;
   border-radius: 20px;
-  background: var(--surface-2);
+  background: linear-gradient(135deg, var(--surface-2), rgba(136, 214, 50, 0.1));
   font-size: 30px;
 }
 

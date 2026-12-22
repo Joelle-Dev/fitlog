@@ -282,6 +282,10 @@ onMounted(async () => {
   transform: scale(0.94);
 }
 
+.month-btn {
+  border-radius: 14px;
+}
+
 .month-label {
   flex: 1;
   min-width: 0;
@@ -411,12 +415,12 @@ onMounted(async () => {
 
 .today-pill {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   padding: 4px 7px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .day-summary {
@@ -455,8 +459,8 @@ onMounted(async () => {
 .day-empty-icon {
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  background: var(--surface-2);
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--surface-2), rgba(136, 214, 50, 0.12));
   display: flex;
   align-items: center;
   justify-content: center;

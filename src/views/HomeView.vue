@@ -6,7 +6,7 @@ import EmptyState from '../components/EmptyState.vue';
 import { useSessions } from '../composables/useSessions.js';
 import { usePlans } from '../composables/usePlans.js';
 import { buildStats, streakWeeks } from '../lib/stats.js';
-import { formatCompact, formatWeekday } from '../utils/format.js';
+import { formatCompact } from '../utils/format.js';
 import { weekStart, addDays } from '../utils/months.js';
 import { dateKey } from '../utils/calendar.js';
 import { logoSrc } from '../utils/assets.js';
@@ -15,6 +15,7 @@ const router = useRouter();
 const { sessions, ensure } = useSessions();
 const { ensure: ensurePlans } = usePlans();
 const ready = ref(false);
+const logoPreview = ref(false);
 const logoUrl = logoSrc();
 
 const QUICK = [
@@ -34,10 +35,6 @@ const stats = computed(() => buildStats(sessions, { weeks: 4, exercises: [] }));
 const streak = computed(() => streakWeeks(sessions));
 const lastSession = computed(() => sessions[0] || null);
 
-const todayLabel = computed(() => {
-  const date = new Date();
-  return `${date.getMonth() + 1}月${date.getDate()}日 · ${formatWeekday(date)}`;
-});
 
 
 const weekDays = computed(() => {
@@ -64,13 +61,10 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   <div class="page">
     <header class="home-head">
       <div class="home-brand">
-        <div class="home-brand-row">
-          <span class="home-logo-badge">
-            <img class="home-logo" :src="logoUrl" alt="fitlog" />
-          </span>
-          <span class="home-logo-text">FITLOG</span>
-        </div>
-        <div class="home-date">{{ todayLabel }}</div>
+        <button class="home-logo-badge" type="button" aria-label="放大查看 FITLOG" @click="logoPreview = true">
+          <img class="home-logo" :src="logoUrl" alt="fitlog" />
+        </button>
+        <span class="home-logo-text">FITLOG</span>
       </div>
       <button class="home-icon-btn" type="button" aria-label="设置" @click="router.push('/settings')">
         <van-icon name="setting-o" />
@@ -154,70 +148,98 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
         </button>
       </div>
     </div>
+
+    <transition name="logo-pop">
+      <div
+        v-if="logoPreview"
+        class="logo-preview"
+        role="dialog"
+        aria-modal="true"
+        aria-label="FITLOG 大图"
+        @click="logoPreview = false"
+      >
+        <div class="logo-preview-card" @click.stop>
+          <img class="logo-preview-img" :src="logoUrl" alt="fitlog" />
+          <button class="logo-preview-close" type="button" aria-label="关闭" @click="logoPreview = false">
+            <van-icon name="cross" />
+          </button>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <style scoped>
 .home-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(14px + env(safe-area-inset-top)) var(--pad-x) 2px;
+  padding: calc(10px + env(safe-area-inset-top)) var(--pad-x) 10px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(26, 50, 73, 0.04);
 }
 
-.home-brand-row {
+.home-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
 }
 
 .home-logo-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 7px;
-  border-radius: 12px;
-  background: var(--brand-cream);
-  box-shadow: inset 0 0 0 1px rgba(16, 40, 63, 0.07), var(--shadow-sm);
+  padding: 4px 6px;
+  border: none;
+  border-radius: 13px;
+  background: #fff6ef;
+  box-shadow: inset 0 0 0 1px rgba(26, 50, 73, 0.05), 0 3px 10px rgba(26, 50, 73, 0.05);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.home-logo-badge:active {
+  transform: scale(0.94);
 }
 
 .home-logo {
   display: block;
-  height: 30px;
+  height: 29px;
   width: auto;
 }
 
 .home-logo-text {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--ink);
-  line-height: 1.1;
-}
-
-.home-date {
-  margin-top: 3px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--sub);
+  line-height: 1;
+  padding-top: 1px;
 }
 
 .home-icon-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  border: 1px solid rgba(26, 50, 73, 0.05);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 3px 10px rgba(26, 50, 73, 0.05);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--ink-soft);
-  font-size: 19px;
+  font-size: 18px;
+  transition: transform 0.12s ease, background 0.15s ease;
 }
 
 .home-icon-btn:active {
   transform: scale(0.95);
+  background: var(--surface-2);
 }
 
 .week-strip {
@@ -313,8 +335,8 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid rgba(26, 50, 73, 0.05);
+  border-radius: 16px;
   background: var(--surface);
   color: var(--accent-strong);
   font-size: 13px;
@@ -343,7 +365,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   align-items: center;
   gap: 8px;
   padding: 14px 4px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(26, 50, 73, 0.04);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
@@ -371,5 +393,81 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   font-weight: 700;
   color: var(--ink-soft);
   white-space: nowrap;
+}
+
+.logo-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: rgba(15, 31, 48, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.logo-preview-card {
+  position: relative;
+  width: min(320px, 82vw);
+  aspect-ratio: 1 / 1;
+  border-radius: 30px;
+  background: #fff6ef;
+  box-shadow: 0 24px 60px rgba(15, 31, 48, 0.32), inset 0 0 0 1px rgba(26, 50, 73, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+}
+
+.logo-preview-img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+.logo-preview-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(26, 50, 73, 0.08);
+  color: var(--ink-soft);
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-preview-close:active {
+  transform: scale(0.94);
+  background: rgba(26, 50, 73, 0.14);
+}
+
+.logo-pop-enter-active,
+.logo-pop-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.logo-pop-enter-active .logo-preview-card,
+.logo-pop-leave-active .logo-preview-card {
+  transition: transform 0.2s ease;
+}
+
+.logo-pop-enter-from,
+.logo-pop-leave-to {
+  opacity: 0;
+}
+
+.logo-pop-enter-from .logo-preview-card,
+.logo-pop-leave-to .logo-preview-card {
+  transform: scale(0.92);
 }
 </style>

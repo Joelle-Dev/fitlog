@@ -120,10 +120,10 @@ defineExpose({ start, stop });
   justify-content: space-between;
   gap: 10px;
   padding: 11px 12px 11px 14px;
-  border-radius: 16px;
-  background: var(--navy);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #275a8b 0%, #3477ae 100%);
   color: #eaf3fb;
-  box-shadow: 0 14px 30px rgba(16, 40, 63, 0.28);
+  box-shadow: 0 14px 30px rgba(31, 74, 117, 0.24);
   overflow: hidden;
 }
 
@@ -135,7 +135,7 @@ defineExpose({ start, stop });
   position: absolute;
   inset: 0;
   transform-origin: left center;
-  background: rgba(136, 214, 50, 0.18);
+  background: rgba(180, 238, 104, 0.2);
   pointer-events: none;
   transition: transform 0.25s linear;
 }

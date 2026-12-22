@@ -135,12 +135,12 @@ async function onFromSession(session) {
   padding: 0 11px 0 8px;
   border: none;
   border-radius: 999px;
-  background: var(--accent);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   color: var(--accent-ink);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(95, 165, 20, 0.24);
+  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.2);
 }
 
 .nav-add .van-icon {

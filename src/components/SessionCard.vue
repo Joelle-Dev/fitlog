@@ -91,10 +91,12 @@ const meta = computed(() => {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
+  top: 14px;
+  bottom: 14px;
   width: 4px;
+  border-radius: 0 4px 4px 0;
   background: var(--accent);
+  opacity: 0.9;
 }
 
 .session-card--solo::before {
@@ -115,7 +117,7 @@ const meta = computed(() => {
   flex: none;
   width: 44px;
   padding: 6px 0 5px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface-2);
   text-align: center;
   line-height: 1;
@@ -199,7 +201,7 @@ const meta = computed(() => {
 .sc-preview {
   margin-top: 11px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface-2);
   font-size: 12.5px;
   font-weight: 600;
