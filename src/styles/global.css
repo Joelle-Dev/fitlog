@@ -44,7 +44,7 @@
   --van-cell-text-color: #1a3249;
   --van-cell-label-color: #8196ab;
   --van-popup-background: #ffffff;
-  --van-nav-bar-background: rgba(242, 246, 250, 0.86);
+  --van-nav-bar-background: #f2f6fa;
   --van-nav-bar-title-text-color: #1a3249;
   --van-nav-bar-text-color: #48617a;
   --van-nav-bar-icon-color: #1a3249;
@@ -99,7 +99,7 @@
   --van-cell-text-color: #e9f0f6;
   --van-cell-label-color: #91a6bd;
   --van-popup-background: #16283c;
-  --van-nav-bar-background: rgba(13, 25, 40, 0.88);
+  --van-nav-bar-background: #0d1928;
   --van-nav-bar-title-text-color: #e9f0f6;
   --van-nav-bar-text-color: #b8c8d8;
   --van-nav-bar-icon-color: #e9f0f6;
