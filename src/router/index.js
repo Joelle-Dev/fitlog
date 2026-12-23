@@ -4,19 +4,19 @@ const routes = [
   {
     path: '/',
     name: 'home',
-    meta: { tab: 'home' },
+    meta: { tab: 'home', keepScroll: true },
     component: () => import('../views/HomeView.vue')
   },
   {
     path: '/sessions',
     name: 'sessions',
-    meta: { tab: 'sessions' },
+    meta: { tab: 'sessions', keepScroll: true },
     component: () => import('../views/SessionsView.vue')
   },
   {
     path: '/calendar',
     name: 'calendar',
-    meta: { tab: 'sessions' },
+    meta: { tab: 'sessions', keepScroll: true },
     component: () => import('../views/CalendarView.vue')
   },
   {
@@ -32,7 +32,7 @@ const routes = [
   {
     path: '/library',
     name: 'library',
-    meta: { tab: 'library' },
+    meta: { tab: 'library', keepScroll: true },
     component: () => import('../views/LibraryView.vue')
   },
   {
@@ -43,12 +43,13 @@ const routes = [
   {
     path: '/chart',
     name: 'chart',
-    meta: { tab: 'chart' },
+    meta: { tab: 'chart', keepScroll: true },
     component: () => import('../views/ChartView.vue')
   },
   {
     path: '/plans',
     name: 'plans',
+    meta: { keepScroll: true },
     component: () => import('../views/PlansView.vue')
   },
   {
@@ -67,12 +68,25 @@ const routes = [
   }
 ];
 
+// 列表页（meta.keepScroll）离开时记住滚动位置，返回 / 切换 tab 时还原；
+// 浏览器级的后退用 savedPosition 优先，新开的页面回顶部
+const scrollMemory = new Map();
+
 const router = createRouter({
   history: createWebHashHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    if (to.meta.keepScroll && scrollMemory.has(to.fullPath)) {
+      return { top: scrollMemory.get(to.fullPath) };
+    }
     return { top: 0 };
   }
+});
+
+router.beforeEach((to, from) => {
+  if (from.meta.keepScroll) scrollMemory.set(from.fullPath, window.scrollY);
+  return true;
 });
 
 export default router;

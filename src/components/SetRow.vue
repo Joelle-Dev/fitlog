@@ -96,12 +96,12 @@ function toggleUnit(set) {
 .set-input {
   flex: 1;
   min-width: 0;
-  height: 34px;
+  height: 36px;
   border: none;
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   padding: 0 4px;
@@ -141,7 +141,7 @@ function toggleUnit(set) {
 }
 
 .unit-btn.is-sec {
-  background: var(--accent);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   border-color: var(--accent);
   color: var(--accent-ink);
   font-weight: 800;
@@ -177,8 +177,8 @@ function toggleUnit(set) {
   border: none;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 12px;
-  padding: 2px 0;
+  font-size: 16px;
+  padding: 3px 0;
   outline: none;
 }
 

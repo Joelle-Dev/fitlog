@@ -179,7 +179,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   justify-content: space-between;
   padding: calc(10px + env(safe-area-inset-top)) var(--pad-x) 10px;
   background: var(--nav-bg);
-  border-bottom: 1px solid rgba(26, 50, 73, 0.04);
+  border-bottom: 1px solid var(--hairline-soft);
 }
 
 .home-brand {
@@ -196,7 +196,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   border: none;
   border-radius: 13px;
   background: #fff6ef;
-  box-shadow: inset 0 0 0 1px rgba(26, 50, 73, 0.05), 0 3px 10px rgba(26, 50, 73, 0.05);
+  box-shadow: inset 0 0 0 1px var(--ring), 0 3px 10px rgba(26, 50, 73, 0.05);
   cursor: pointer;
   transition: transform 0.12s ease;
 }
@@ -224,7 +224,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   width: 38px;
   height: 38px;
   border-radius: 13px;
-  border: 1px solid rgba(26, 50, 73, 0.05);
+  border: 1px solid var(--hairline);
   background: var(--surface);
   box-shadow: 0 3px 10px rgba(26, 50, 73, 0.05);
   display: flex;
@@ -302,7 +302,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
 }
 
 .week-day.is-trained .week-dot {
-  background: var(--accent);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   border-color: var(--accent);
   color: var(--accent-ink);
 }
@@ -333,7 +333,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid rgba(26, 50, 73, 0.05);
+  border: 1px solid var(--hairline);
   border-radius: 16px;
   background: var(--surface);
   color: var(--accent-strong);
@@ -363,7 +363,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   align-items: center;
   gap: 8px;
   padding: 14px 4px 12px;
-  border: 1px solid rgba(26, 50, 73, 0.04);
+  border: 1px solid var(--hairline-soft);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
@@ -410,7 +410,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   aspect-ratio: 1 / 1;
   border-radius: 30px;
   background: #fff6ef;
-  box-shadow: 0 24px 60px rgba(15, 31, 48, 0.32), inset 0 0 0 1px rgba(26, 50, 73, 0.05);
+  box-shadow: 0 24px 60px rgba(15, 31, 48, 0.32), inset 0 0 0 1px var(--ring);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -434,7 +434,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(26, 50, 73, 0.08);
+  background: var(--wash);
   color: var(--ink-soft);
   font-size: 14px;
   display: inline-flex;
@@ -444,7 +444,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
 
 .logo-preview-close:active {
   transform: scale(0.94);
-  background: rgba(26, 50, 73, 0.14);
+  background: var(--wash-strong);
 }
 
 .logo-pop-enter-active,

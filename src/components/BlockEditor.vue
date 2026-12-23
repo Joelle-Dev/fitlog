@@ -298,7 +298,7 @@ async function onAddCue() {
   border: none;
   border-radius: 999px;
   padding: 6px 11px;
-  background: var(--accent);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   color: var(--accent-ink);
   font-size: 11.5px;
   font-weight: 800;
@@ -350,7 +350,7 @@ async function onAddCue() {
 
 .quick-input {
   width: 44px;
-  height: 32px;
+  height: 34px;
   border: none;
   border-radius: 8px;
   background: var(--surface);
@@ -371,10 +371,10 @@ async function onAddCue() {
 
 .quick-btn {
   border: none;
-  height: 32px;
+  height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  background: var(--accent);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   color: var(--accent-ink);
   font-size: 13px;
   font-weight: 700;
@@ -481,7 +481,7 @@ async function onAddCue() {
   border-radius: 9px;
   background: var(--surface);
   padding: 9px 10px;
-  font-size: 13px;
+  font-size: 16px;
   color: var(--ink);
   outline: none;
 }

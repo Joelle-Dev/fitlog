@@ -54,6 +54,10 @@ export function importBackup(text, mode = 'replace', options = {}) {
   return request('backupImport', { text, mode }, options);
 }
 
+export function dedupeData() {
+  return request('dataDedupe');
+}
+
 export function exportCsv(kind = 'sessions') {
   return request('csvExport', { kind });
 }

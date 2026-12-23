@@ -81,10 +81,15 @@ const meta = computed(() => {
 
 <style scoped>
 .session-card {
+  transition: transform 0.12s ease;
   position: relative;
   overflow: hidden;
   padding: 14px 14px 13px 17px;
   transition: transform 0.12s ease;
+}
+
+.session-card:active {
+  transform: scale(0.99);
 }
 
 .session-card::before {
@@ -95,7 +100,7 @@ const meta = computed(() => {
   bottom: 14px;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: var(--accent);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   opacity: 0.9;
 }
 

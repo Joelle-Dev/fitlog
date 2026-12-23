@@ -69,7 +69,7 @@ function close() {
     :style="{ maxHeight: '78vh', display: 'flex', flexDirection: 'column' }"
     @update:show="close"
   >
-    <div class="picker-head">
+    <div class="picker-head" v-swipe-close="() => emit('update:show', false)">
       <div class="sheet-handle"></div>
       <div class="picker-title">选择动作</div>
       <van-search v-model="keyword" placeholder="搜索动作" />

@@ -10,6 +10,7 @@ import { isIgnorableError } from './lib/errors';
 import { initTheme } from './utils/theme';
 import { bindAppUpdate, markNeedRefresh } from './lib/appUpdate.js';
 import { seedIfEmpty } from './lib/seed';
+import swipeClose from './utils/swipeClose';
 
 initTheme();
 
@@ -63,6 +64,7 @@ app.config.errorHandler = (error, instance, info) => {
   reportError(error, `vue:${info}`);
 };
 app.use(router);
+app.directive('swipe-close', swipeClose);
 
 // 首次启动先把预置的训练记录写进数据库，再挂载页面，避免页面先读到空库。
 (async () => {
@@ -75,6 +77,9 @@ app.use(router);
   app.mount('#app');
   if (seedResult?.seeded) {
     showToast(`已载入 ${seedResult.counts.sessions} 节训练记录`);
+  } else if (seedResult?.reason === 'updated' && seedResult.synced) {
+    const { sessions: sessionCount, exercises: exerciseCount } = seedResult.synced;
+    if (sessionCount || exerciseCount) showToast('预置课程已更新到新的整理版本');
   }
 })();
 

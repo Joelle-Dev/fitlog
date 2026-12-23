@@ -12,7 +12,13 @@ import { useSessions } from '../composables/useSessions.js';
 import { sessionExerciseEntries } from '../utils/progression.js';
 import { formatDateShort } from '../utils/format.js';
 import { formatVolume } from '../utils/volume.js';
-import { muscleColor } from '../utils/exercises.js';
+import { muscleColor, originOf } from '../utils/exercises.js';
+
+const props = defineProps({
+  exerciseId: { type: String, default: '' },
+  embedded: { type: Boolean, default: false }
+});
+const emit = defineEmits(['close']);
 
 const route = useRoute();
 const router = useRouter();
@@ -28,7 +34,7 @@ const chartMode = ref('weight');
 
 onMounted(async () => {
   await Promise.all([ensure(), ensureEquipment(), ensureSessions()]);
-  exercise.value = byId(route.params.id);
+  exercise.value = byId(props.exerciseId || route.params.id);
   ready.value = true;
 });
 
@@ -95,6 +101,7 @@ function onDelete() {
     .then(async () => {
       await remove(exercise.value.id);
       showToast('动作已删除');
+      if (props.embedded) emit('close');
       router.replace('/library');
     })
     .catch(() => {});
@@ -102,8 +109,9 @@ function onDelete() {
 </script>
 
 <template>
-  <div class="page page--detail">
+  <div class="page page--detail" :class="{ 'page--sheet': embedded }">
     <van-nav-bar
+      v-if="!embedded"
       title="动作详情"
       left-text="返回"
       left-arrow
@@ -132,11 +140,23 @@ function onDelete() {
           <div class="ex-main">
             <div class="ex-name">{{ exercise.name }}</div>
             <div class="row-sub">
+              <span class="ex-badge" :class="`is-${originOf(exercise)}`">{{ { course: '课程精解', user: '自建', dict: '词典' }[originOf(exercise)] }}</span>
               <MuscleTag :muscle="exercise.muscle" />
               <span v-if="equipmentNames.length" class="muted">{{ equipmentNames.join(' / ') }}</span>
             </div>
           </div>
-          <button class="text-btn edit-btn" type="button" @click="editShow = true">编辑</button>
+          <div class="head-actions">
+            <button class="text-btn edit-btn" type="button" @click="editShow = true">编辑</button>
+            <button
+              v-if="embedded"
+              class="icon-mini icon-mini--danger"
+              type="button"
+              aria-label="删除动作"
+              @click="onDelete"
+            >
+              <van-icon name="delete-o" />
+            </button>
+          </div>
         </div>
         <div v-if="exercise.note" class="note">{{ exercise.note }}</div>
         <div v-if="entries.length" class="stat-grid ex-stats">
@@ -246,6 +266,30 @@ function onDelete() {
 </template>
 
 <style scoped>
+.ex-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ex-badge.is-course {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.ex-badge.is-user {
+  color: var(--blue);
+  background: rgba(61, 151, 240, 0.13);
+}
+
+.ex-badge.is-dict {
+  color: var(--sub);
+  background: var(--surface-2);
+}
+
 .nav-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -396,7 +440,7 @@ function onDelete() {
   border-radius: 10px;
   background: var(--surface-2);
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 16px;
   color: var(--ink);
   outline: none;
 }

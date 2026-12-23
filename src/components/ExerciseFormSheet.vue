@@ -72,12 +72,13 @@ async function onSave() {
 
 <template>
   <van-popup
+   
     :show="props.show"
     position="bottom"
     round
     @update:show="emit('update:show', $event)"
   >
-    <div class="form-sheet">
+    <div class="form-sheet" v-swipe-close="() => emit('update:show', false)">
       <div class="sheet-handle"></div>
       <div class="form-title">{{ props.exercise ? '编辑动作' : '新建动作' }}</div>
 
@@ -123,24 +124,6 @@ async function onSave() {
 </template>
 
 <style scoped>
-.form-sheet {
-  padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
-  max-height: 84vh;
-  overflow-y: auto;
-}
-
-.form-title {
-  font-size: 16px;
-  font-weight: 800;
-  text-align: center;
-  color: var(--ink);
-  margin-bottom: 4px;
-}
-
-.form-title + .form-label {
-  margin-top: 12px;
-}
-
 .save-btn {
   margin-top: 22px;
   height: 46px;

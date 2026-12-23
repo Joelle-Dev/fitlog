@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import SessionCard from '../components/SessionCard.vue';
+import SessionDetailView from './SessionDetailView.vue';
 import EmptyState from '../components/EmptyState.vue';
 import { useSessions } from '../composables/useSessions.js';
 import { groupByMonth } from '../utils/months.js';
@@ -12,6 +13,13 @@ import { sessionVolume, formatVolume } from '../utils/volume.js';
 const router = useRouter();
 const { sessions, ensure } = useSessions();
 const ready = ref(false);
+const detailShow = ref(false);
+const detailId = ref('');
+
+function openDetail(session) {
+  detailId.value = session.id;
+  detailShow.value = true;
+}
 
 onMounted(async () => {
   await ensure();
@@ -73,7 +81,7 @@ function groupVolume(items) {
               v-for="session in group.items"
               :key="session.id"
               class="session-wrap"
-              @click="router.push(`/sessions/${session.id}`)"
+              @click="openDetail(session)"
             >
               <SessionCard :session="session" />
             </div>
@@ -85,6 +93,25 @@ function groupVolume(items) {
         </EmptyState>
       </template>
     </div>
+
+    <!-- 课程详情：下滑弹层查看，列表保持原样 -->
+    <van-popup
+      v-model:show="detailShow"
+      position="bottom"
+      round
+      safe-area-inset-bottom
+    >
+      <div class="session-sheet sheet-body" v-swipe-close="() => (detailShow = false)">
+        <div class="sheet-handle"></div>
+        <SessionDetailView
+          v-if="detailShow && detailId"
+          :key="detailId"
+          :session-id="detailId"
+          embedded
+          @close="detailShow = false"
+        />
+      </div>
+    </van-popup>
   </div>
 </template>
 

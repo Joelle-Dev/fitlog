@@ -215,7 +215,7 @@ function cellLabel(day) {
 }
 
 .cal-cell.is-selected {
-  background: linear-gradient(135deg, #a7e65c 0%, #89d73a 100%);
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
   box-shadow: 0 6px 14px rgba(95, 165, 20, 0.22);
 }
 

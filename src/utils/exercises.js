@@ -32,6 +32,19 @@ export function normalizeCue(input) {
   };
 }
 
+export const EXERCISE_ORIGINS = ['course', 'dict', 'user'];
+
+// 来源自动判定（一条规则）：
+//   词典标记 → dict（开源填充）
+//   带「教练原话」要点 → course（课程来的：种子精解 / AI 整理的教练口令）
+//   其余 → user（自己建的）
+export function originOf(item) {
+  if (item?.origin === 'dict' || item?.dict) return 'dict';
+  if (item?.origin === 'course') return 'course';
+  const coachCue = (item?.cues || []).some((cue) => cue && cue.source === '教练原话');
+  return coachCue ? 'course' : 'user';
+}
+
 export function normalizeExercise(input = {}) {
   if (!input || typeof input !== 'object') input = {};
   const name = String(input.name || '').trim();
@@ -43,6 +56,8 @@ export function normalizeExercise(input = {}) {
     id: String(input.id || uid('ex')),
     name: name.slice(0, 40),
     muscle,
+    origin: EXERCISE_ORIGINS.includes(input.origin) ? input.origin : input.dict ? 'dict' : '',
+    dict: Boolean(input.dict) || input.origin === 'dict',
     equipmentIds: [...new Set((Array.isArray(input.equipmentIds) ? input.equipmentIds : []).map(String))],
     cues,
     note: String(input.note || '').slice(0, 500),
@@ -70,6 +85,7 @@ export function normalizeEquipment(input = {}) {
     id: String(input.id || uid('eq')),
     name: name.slice(0, 40),
     kind,
+    origin: EXERCISE_ORIGINS.includes(input.origin) ? input.origin : '',
     note: String(input.note || '').slice(0, 500),
     createdAt: input.createdAt || new Date().toISOString(),
     updatedAt: input.updatedAt || new Date().toISOString()

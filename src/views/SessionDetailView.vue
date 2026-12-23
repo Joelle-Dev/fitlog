@@ -12,6 +12,12 @@ import { sessionKindLabel } from '../utils/sessions.js';
 import { sessionVolume, sessionSetCount, formatVolume } from '../utils/volume.js';
 import { sessionPrExercises } from '../utils/progression.js';
 
+const props = defineProps({
+  sessionId: { type: String, default: '' },
+  embedded: { type: Boolean, default: false }
+});
+const emit = defineEmits(['close']);
+
 const route = useRoute();
 const router = useRouter();
 const { sessions, ensure, byId, remove } = useSessions();
@@ -23,9 +29,15 @@ const session = ref(null);
 
 onMounted(async () => {
   await Promise.all([ensure(), ensureExercises()]);
-  session.value = byId(route.params.id);
+  session.value = byId(props.sessionId || route.params.id);
   ready.value = true;
 });
+
+// 弹层模式下的跳转：先关弹层再走，回到列表就是原样
+function leaveTo(path) {
+  if (props.embedded) emit('close');
+  router.push(path);
+}
 
 const volume = computed(() => (session.value ? formatVolume(sessionVolume(session.value)) : '0'));
 const prExercises = computed(() =>
@@ -54,7 +66,7 @@ async function onSaveTemplate() {
   try {
     const plan = await createFromSession(session.value);
     showToast(`已存为模板「${plan.name}」`);
-    router.push('/plans');
+    leaveTo('/plans');
   } catch (err) {
     showToast(err.message || '保存模板失败');
   }
@@ -71,6 +83,7 @@ function onDelete() {
     .then(async () => {
       await remove(session.value.id);
       showToast('已删除');
+      if (props.embedded) emit('close');
       router.replace('/sessions');
     })
     .catch(() => {});
@@ -78,8 +91,9 @@ function onDelete() {
 </script>
 
 <template>
-  <div class="page page--full">
+  <div class="page page--full" :class="{ 'page--sheet': embedded }">
     <van-nav-bar
+      v-if="!embedded"
       title="课程详情"
       left-text="返回"
       left-arrow
@@ -183,8 +197,8 @@ function onDelete() {
 
     <EmptyState v-else-if="ready" emoji="🔍" text="找不到这节课了" />
 
-    <div v-if="ready && session" class="sticky-bar">
-      <van-button round plain type="default" class="btn-sm" @click="router.push(`/record?id=${session.id}`)">编辑</van-button>
+    <div v-if="ready && session" class="sticky-bar" :class="{ 'sticky-bar--inline': embedded }">
+      <van-button round plain type="default" class="btn-sm" @click="leaveTo(`/record?id=${session.id}`)">编辑</van-button>
       <van-button round type="primary" @click="onSaveTemplate">存为模板</van-button>
       <van-button round plain type="danger" class="btn-sm" @click="onDelete">删除</van-button>
     </div>

@@ -1,4 +1,5 @@
-import { getAll, putMany, clearStore } from '../lib/db.js';
+import { getAll, putMany, clearStore, remove } from '../lib/db.js';
+import { mergeImport, dedupeAll } from '../lib/merge.js';
 import { buildBackupPayload, serializeBackup, parseBackup, backupFileName } from '../lib/backupFormat.js';
 import { buildSessionsCsv, buildSetsCsv } from '../utils/csv.js';
 
@@ -40,23 +41,67 @@ async function backupImport(message) {
     for (const store of ['sessions', 'exercises', 'equipment', 'plans']) {
       await clearStore(store);
     }
+    await putMany('sessions', parsed.sessions);
+    self.postMessage({ type: 'importProgress', requestType: 'backupImport', step: 'sessions' });
+    await putMany('exercises', parsed.exercises);
+    await putMany('equipment', parsed.equipment);
+    await putMany('plans', parsed.plans);
+    self.postMessage({
+      type: 'backupImportDone',
+      requestType: 'backupImport',
+      mode,
+      counts: {
+        sessions: parsed.sessions.length,
+        exercises: parsed.exercises.length,
+        equipment: parsed.equipment.length,
+        plans: parsed.plans.length
+      }
+    });
+    return;
   }
 
-  await putMany('sessions', parsed.sessions);
+  // merge：同 id 覆盖；同名动作/器材和同日重复课程合并进已有记录，不再新增重复
+  const existing = await collectData();
+  const { writes, stats } = mergeImport(existing, parsed);
+  await putMany('sessions', writes.sessions);
   self.postMessage({ type: 'importProgress', requestType: 'backupImport', step: 'sessions' });
-  await putMany('exercises', parsed.exercises);
-  await putMany('equipment', parsed.equipment);
-  await putMany('plans', parsed.plans);
+  await putMany('exercises', writes.exercises);
+  await putMany('equipment', writes.equipment);
+  await putMany('plans', writes.plans);
 
   self.postMessage({
     type: 'backupImportDone',
     requestType: 'backupImport',
     mode,
     counts: {
-      sessions: parsed.sessions.length,
-      exercises: parsed.exercises.length,
-      equipment: parsed.equipment.length,
-      plans: parsed.plans.length
+      sessions: stats.sessions.added,
+      exercises: stats.exercises.added,
+      equipment: stats.equipment.added,
+      plans: stats.plans.added
+    },
+    stats
+  });
+}
+
+// 把本机已有的重复记录合并成一条：同名动作/器材、同日同动作课程
+async function dataDedupe() {
+  const existing = await collectData();
+  const { data, remove: removeIds, merged } = dedupeAll(existing);
+  await putMany('sessions', data.sessions);
+  await putMany('exercises', data.exercises);
+  await putMany('equipment', data.equipment);
+  await putMany('plans', data.plans);
+  for (const store of ['sessions', 'exercises', 'equipment']) {
+    for (const id of removeIds[store]) await remove(store, id);
+  }
+  self.postMessage({
+    type: 'dataDedupeDone',
+    requestType: 'dataDedupe',
+    merged,
+    removed: {
+      sessions: removeIds.sessions.length,
+      exercises: removeIds.exercises.length,
+      equipment: removeIds.equipment.length
     }
   });
 }
@@ -82,6 +127,7 @@ self.onmessage = async (event) => {
     if (message.type === 'backupExport') await backupExport();
     else if (message.type === 'backupImport') await backupImport(message);
     else if (message.type === 'csvExport') await csvExport(message);
+    else if (message.type === 'dataDedupe') await dataDedupe();
     else throw new Error(`未知任务：${message.type}`);
   } catch (err) {
     self.postMessage({ type: 'error', requestType: message.type, error: err?.message || '处理失败' });

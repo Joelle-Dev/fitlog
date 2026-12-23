@@ -348,37 +348,4 @@ function onPick(item) {
   color: var(--danger);
 }
 
-.sheet-list {
-  padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
-  max-height: 58vh;
-  overflow-y: auto;
-}
-
-.sheet-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 13px 12px;
-  margin-bottom: 6px;
-  border: none;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.sheet-item:active {
-  background: var(--line);
-}
-
-.sheet-item-main {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 </style>

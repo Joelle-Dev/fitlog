@@ -10,9 +10,15 @@ import {
   createSessionDraft,
   draftFromSession,
   emptyBlock,
+  normalizeSet,
   validateSession
 } from '../utils/sessions.js';
 import { sessionFromPlan } from '../utils/plans.js';
+import { parseNote } from '../lib/aiParse.js';
+import { nameKey } from '../lib/merge.js';
+import { useExercises } from '../composables/useExercises.js';
+import { useEquipment } from '../composables/useEquipment.js';
+import { uid } from '../utils/id.js';
 import { dateToInputValue, timeToInputValue, combineDateTime, formatDateTime } from '../utils/format.js';
 import { useSessions } from '../composables/useSessions.js';
 import { usePlans } from '../composables/usePlans.js';
@@ -21,6 +27,14 @@ const route = useRoute();
 const router = useRouter();
 const { ensure: ensureSessions, upsert, byId, sessions } = useSessions();
 const { ensure: ensurePlans, plans, byId: planById } = usePlans();
+const {
+  ensure: ensureExercises,
+  exercises,
+  create: createExercise,
+  update: updateExercise,
+  addCue
+} = useExercises();
+const { ensure: ensureEquipment, equipment, create: createEquipment } = useEquipment();
 
 const draft = ref(createSessionDraft());
 const dateValue = ref(dateToInputValue(draft.value.startedAt));
@@ -29,6 +43,9 @@ const copySheetShow = ref(false);
 const planSheetShow = ref(false);
 const saving = ref(false);
 const restTimerRef = ref(null);
+const aiShow = ref(false);
+const aiText = ref('');
+const aiBusy = ref(false);
 
 const isEdit = computed(() => Boolean(route.query.id));
 const copyOptions = computed(() => sessions.slice(0, 8));
@@ -78,6 +95,73 @@ onMounted(async () => {
     }
   }
 });
+
+// 贴一段话 → 解析 → 填进表单，并把动作存进动作库（教练原话存为要点）
+async function onAiParse() {
+  const text = aiText.value.trim();
+  if (!text) {
+    showToast('先贴一段训练笔记');
+    return;
+  }
+  aiBusy.value = true;
+  try {
+    const { source, result, warning } = await parseNote(text);
+    await ensureExercises();
+    await ensureEquipment();
+    if (result.startedAt) {
+      draft.value.startedAt = result.startedAt;
+      dateValue.value = dateToInputValue(result.startedAt);
+      timeValue.value = timeToInputValue(result.startedAt);
+    }
+    if (result.kind) draft.value.kind = result.kind;
+    if (result.coach) draft.value.coach = result.coach;
+    if (result.muscles.length) draft.value.muscles = [...result.muscles];
+    if (result.rpe != null) draft.value.rpe = result.rpe;
+    if (result.durationMin) draft.value.durationMin = result.durationMin;
+    if (result.notes) draft.value.notes = result.notes;
+
+    const blocks = [];
+    for (const item of result.blocks) {
+      const key = nameKey(item.name);
+      let exercise = exercises.find((row) => nameKey(row.name) === key) || null;
+      const equipmentIds = exercise ? [...exercise.equipmentIds] : [];
+      if (item.equipment) {
+        const gearKey = nameKey(item.equipment);
+        let gear = equipment.find((row) => nameKey(row.name) === gearKey) || null;
+        if (!gear) gear = await createEquipment({ name: item.equipment, kind: '其他' });
+        if (!equipmentIds.includes(gear.id)) equipmentIds.push(gear.id);
+      }
+      if (!exercise) {
+        exercise = await createExercise({ name: item.name, muscle: item.muscle, equipmentIds, cues: [] });
+      } else if (equipmentIds.join() !== exercise.equipmentIds.join()) {
+        exercise = await updateExercise(exercise.id, { equipmentIds });
+      }
+      const cueEntries = [
+        ...item.cueTexts.map((text) => ({ text, source: '教练原话' })),
+        ...(item.tips || []).map((text) => ({ text, source: '补充' }))
+      ];
+      for (const cue of cueEntries) {
+        if (exercise.cues.some((row) => row.text.trim() === cue.text)) continue;
+        exercise = await addCue(exercise.id, cue.text, cue.source);
+      }
+      blocks.push({
+        id: uid('block'),
+        exerciseId: exercise.id,
+        name: exercise.name,
+        sets: item.sets.map((set) => normalizeSet(set))
+      });
+    }
+    if (blocks.length) draft.value.blocks = blocks;
+    aiShow.value = false;
+    aiText.value = '';
+    const hint = warning || (source === 'ai' ? 'AI 已填好' : '本地规则已填好（设置里配 AI 会更准）');
+    showToast(blocks.length ? `${hint} · ${blocks.length} 个动作，检查后保存` : `${hint}，动作请手动补`);
+  } catch (err) {
+    showToast(err.message || '解析失败');
+  } finally {
+    aiBusy.value = false;
+  }
+}
 
 function toggleMuscle(muscle) {
   const index = draft.value.muscles.indexOf(muscle);
@@ -165,6 +249,16 @@ function goBack() {
     />
 
     <div class="page-body">
+      <div class="ai-sticky">
+        <button type="button" class="ai-banner" @click="aiShow = true">
+          <span class="ai-banner-icon"><van-icon name="magic-stick" /></span>
+          <span class="ai-banner-main">
+            <b>AI 整理笔记</b>
+            <i>贴一段话，自动填好动作和组次</i>
+          </span>
+          <van-icon name="arrow" class="ai-banner-arrow" />
+        </button>
+      </div>
       <div class="card info-card">
         <div class="form-label-row">
           <span class="form-label">训练时间</span>
@@ -213,13 +307,17 @@ function goBack() {
 
         <div class="field-row metric-row">
           <div class="field-col">
-            <div class="form-label">时长（分钟）</div>
-            <van-stepper v-model="draft.durationMin" min="0" max="600" step="5" input-width="56px" button-size="30px" />
+            <div class="metric-box">
+              <div class="form-label">时长（分钟）</div>
+              <van-stepper v-model="draft.durationMin" min="0" max="600" step="5" input-width="56px" button-size="30px" />
+            </div>
           </div>
           <div class="field-col">
-            <div class="form-label">强度 RPE（1-10）</div>
-            <van-stepper v-model="draft.rpe" min="1" max="10" input-width="56px" button-size="30px" allow-empty />
-            <div class="rpe-hint">{{ rpeHint }}</div>
+            <div class="metric-box">
+              <div class="form-label">强度 RPE（1-10）</div>
+              <van-stepper v-model="draft.rpe" min="1" max="10" input-width="56px" button-size="30px" allow-empty />
+              <div class="rpe-hint">{{ rpeHint }}</div>
+            </div>
           </div>
         </div>
 
@@ -268,10 +366,32 @@ function goBack() {
         {{ isEdit ? '保存修改' : '收档这节课' }}
       </van-button>
     </div>
+    <van-popup v-model:show="aiShow" position="bottom" round safe-area-inset-bottom>
+      <div class="ai-sheet sheet-body" v-swipe-close="() => (aiShow = false)">
+        <div class="sheet-handle"></div>
+        <div class="ai-sheet-title">AI 整理笔记</div>
+        <div class="ai-sheet-sub">把教练说的、自己记的整段贴进来，格式随意；教练的口令会存成动作要点</div>
+        <van-field
+          v-model="aiText"
+          type="textarea"
+          rows="6"
+          class="soft-field"
+          placeholder="例如：12.24 练胸，哑铃卧推 12个4组60公斤，教练说肩胛骨收紧别耸肩；绳索夹胸 15个3组，顶峰停一下"
+        />
+        <div class="ai-sheet-tip muted">解析时只把这段文字发给设置里配置的 AI 服务；没配 Key 则用本地规则识别</div>
+        <div class="ai-sheet-actions">
+          <button type="button" class="chip chip--ghost" @click="aiShow = false">取消</button>
+          <button type="button" class="chip is-active ai-run" :disabled="aiBusy" @click="onAiParse">
+            {{ aiBusy ? '解析中…' : '解析并填表' }}
+          </button>
+        </div>
+      </div>
+    </van-popup>
+
     <RestTimer ref="restTimerRef" />
 
     <van-action-sheet v-model:show="copySheetShow" title="复制哪节课的动作？">
-      <div class="sheet-list">
+      <div class="sheet-list" v-swipe-close="() => (copySheetShow = false)">
         <button
           v-for="session in copyOptions"
           :key="session.id"
@@ -287,7 +407,7 @@ function goBack() {
     </van-action-sheet>
 
     <van-action-sheet v-model:show="planSheetShow" title="按哪个计划铺动作？">
-      <div class="sheet-list">
+      <div class="sheet-list" v-swipe-close="() => (planSheetShow = false)">
         <button
           v-for="plan in plans"
           :key="plan.id"
@@ -305,6 +425,113 @@ function goBack() {
 </template>
 
 <style scoped>
+/* 吸顶条：AI 入口固定在导航栏下方，表单在下方滚动 */
+.ai-sticky {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 46px);
+  z-index: 20;
+  margin: -14px calc(var(--pad-x) * -1) 12px;
+  padding: 10px var(--pad-x) 12px;
+  background: var(--bg);
+  box-shadow: 0 10px 20px rgba(26, 50, 73, 0.07);
+}
+
+.ai-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(136, 214, 50, 0.35);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(120deg, rgba(201, 242, 132, 0.28), rgba(142, 217, 60, 0.08) 58%, var(--surface-2));
+  text-align: left;
+  transition: transform 0.12s ease;
+}
+
+.ai-banner:active {
+  transform: scale(0.99);
+}
+
+.ai-banner-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
+  color: var(--accent-ink);
+  font-size: 19px;
+  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.22);
+}
+
+.ai-banner-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ai-banner-main b {
+  font-size: 14.5px;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.ai-banner-main i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--sub);
+}
+
+.ai-banner-arrow {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 16px;
+}
+
+.ai-sheet {
+  padding: 18px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+
+.ai-sheet-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ai-sheet-sub {
+  margin: 4px 0 12px;
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.5;
+}
+
+.ai-sheet-tip {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.ai-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ai-sheet-actions .chip {
+  min-width: 96px;
+  text-align: center;
+  padding: 10px 18px;
+}
+
+.ai-run:disabled {
+  opacity: 0.6;
+}
+
 .sticky-bar .rest-trigger {
   flex: 0 0 48px;
   height: 46px;
@@ -364,7 +591,24 @@ function goBack() {
 }
 
 .metric-row {
-  align-items: flex-start;
+  align-items: stretch;
+}
+
+.metric-box {
+  height: 100%;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 10px 12px 12px;
+  box-sizing: border-box;
+}
+
+.metric-box .form-label {
+  margin: 0 0 10px;
+}
+
+.metric-box .rpe-hint {
+  margin-top: 8px;
+  padding-left: 0;
 }
 
 .rpe-hint {
@@ -399,52 +643,16 @@ function goBack() {
   font-weight: 800;
 }
 
+.block-actions .chip {
+  flex: 1;
+  justify-content: center;
+}
+
 .block-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
-}
-
-.sheet-list {
-  padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
-  max-height: 54vh;
-  overflow-y: auto;
-}
-
-.sheet-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 13px 12px;
-  margin-bottom: 6px;
-  border: none;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.sheet-item:active {
-  background: var(--line);
-}
-
-.sheet-item-main {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sheet-item-meta {
-  flex: none;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--sub);
 }
 
 .field-row {

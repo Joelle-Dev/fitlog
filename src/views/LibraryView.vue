@@ -5,8 +5,9 @@ import { showConfirmDialog, showToast } from 'vant';
 import MuscleTag from '../components/MuscleTag.vue';
 import EmptyState from '../components/EmptyState.vue';
 import ExerciseFormSheet from '../components/ExerciseFormSheet.vue';
+import ExerciseDetailView from './ExerciseDetailView.vue';
 import EquipmentFormSheet from '../components/EquipmentFormSheet.vue';
-import { MUSCLES, muscleColor } from '../utils/exercises.js';
+import { MUSCLES, muscleColor, originOf } from '../utils/exercises.js';
 import { useExercises } from '../composables/useExercises.js';
 import { useEquipment } from '../composables/useEquipment.js';
 
@@ -27,6 +28,8 @@ const ready = ref(false);
 const activeTab = ref('exercises');
 const keyword = ref('');
 const muscle = ref('');
+const origin = ref('');
+const eqOrigin = ref('');
 const exerciseSheetShow = ref(false);
 const equipmentSheetShow = ref(false);
 const editingExercise = ref(null);
@@ -40,11 +43,37 @@ onMounted(async () => {
 const filteredExercises = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
   return exercises.filter((item) => {
+    if (origin.value && originOf(item) !== origin.value) return false;
     if (muscle.value && item.muscle !== muscle.value) return false;
     if (kw && !item.name.toLowerCase().includes(kw)) return false;
     return true;
   });
 });
+
+const ORIGIN_LABELS = { course: '课程', user: '自建', dict: '词典' };
+const originCount = computed(() => {
+  const counts = { course: 0, user: 0, dict: 0 };
+  for (const item of exercises) counts[originOf(item)] += 1;
+  return counts;
+});
+
+const filteredEquipment = computed(() =>
+  equipment.filter((item) => !eqOrigin.value || originOf(item) === eqOrigin.value)
+);
+
+const eqOriginCount = computed(() => {
+  const counts = { course: 0, user: 0, dict: 0 };
+  for (const item of equipment) counts[originOf(item)] += 1;
+  return counts;
+});
+
+const detailShow = ref(false);
+const detailId = ref('');
+
+function openDetail(item) {
+  detailId.value = item.id;
+  detailShow.value = true;
+}
 
 function openExercise(item = null) {
   editingExercise.value = item;
@@ -112,6 +141,17 @@ function usageOf(item) {
         </template>
         <div class="page-body">
           <van-search v-model="keyword" class="lib-search" placeholder="搜索动作" />
+          <div class="seg origin-seg">
+            <button class="seg-btn" :class="{ 'is-active': !origin }" type="button" @click="origin = ''">全部</button>
+            <button
+              v-for="key in ['course', 'user', 'dict']"
+              :key="key"
+              class="seg-btn"
+              :class="{ 'is-active': origin === key }"
+              type="button"
+              @click="origin = key"
+            >{{ ORIGIN_LABELS[key] }} {{ originCount[key] }}</button>
+          </div>
           <div class="chip-scroll">
             <button class="chip" :class="{ 'is-active': !muscle }" type="button" @click="muscle = ''">全部</button>
             <button
@@ -129,14 +169,17 @@ function usageOf(item) {
               v-for="item in filteredExercises"
               :key="item.id"
               class="card row-card"
-              @click="router.push(`/exercises/${item.id}`)"
+              @click="openDetail(item)"
             >
               <span
                 class="row-avatar"
                 :style="{ background: `${muscleColor(item.muscle)}22`, color: muscleColor(item.muscle) }"
               >{{ item.name.slice(0, 1) }}</span>
               <div class="row-main">
-                <div class="row-name">{{ item.name }}</div>
+                <div class="row-name">
+                  {{ item.name }}
+                  <span class="ex-badge" :class="`is-${originOf(item)}`">{{ ORIGIN_LABELS[originOf(item)] }}</span>
+                </div>
                 <div class="row-sub">
                   <MuscleTag :muscle="item.muscle" />
                   <span v-if="namesOf(item.equipmentIds).length" class="row-eq">
@@ -167,13 +210,27 @@ function usageOf(item) {
           器材库 <span class="tab-count">{{ equipment.length }}</span>
         </template>
         <div class="page-body">
-          <template v-if="ready && equipment.length">
-            <div v-for="item in equipment" :key="item.id" class="card row-card">
+          <div class="seg origin-seg">
+            <button class="seg-btn" :class="{ 'is-active': !eqOrigin }" type="button" @click="eqOrigin = ''">全部</button>
+            <button
+              v-for="key in ['course', 'user', 'dict']"
+              :key="key"
+              class="seg-btn"
+              :class="{ 'is-active': eqOrigin === key }"
+              type="button"
+              @click="eqOrigin = key"
+            >{{ ORIGIN_LABELS[key] }} {{ eqOriginCount[key] }}</button>
+          </div>
+          <template v-if="ready && filteredEquipment.length">
+            <div v-for="item in filteredEquipment" :key="item.id" class="card row-card">
               <span class="row-avatar row-avatar--muted">
                 <van-icon name="setting-o" />
               </span>
               <div class="row-main">
-                <div class="row-name">{{ item.name }}</div>
+                <div class="row-name">
+                  {{ item.name }}
+                  <span class="ex-badge" :class="`is-${originOf(item)}`">{{ ORIGIN_LABELS[originOf(item)] }}</span>
+                </div>
                 <div class="row-sub">
                   <span class="muscle-tag muscle-tag--muted">{{ item.kind }}</span>
                   <span class="row-eq">{{ usageOf(item) }} 个动作在用</span>
@@ -199,10 +256,34 @@ function usageOf(item) {
 
     <ExerciseFormSheet v-model:show="exerciseSheetShow" :exercise="editingExercise" />
     <EquipmentFormSheet v-model:show="equipmentSheetShow" :equipment="editingEquipment" />
+
+    <!-- 动作详情：下滑弹层查看，列表保持原样 -->
+    <van-popup v-model:show="detailShow" position="bottom" round safe-area-inset-bottom>
+      <div class="ex-sheet sheet-body" v-swipe-close="() => (detailShow = false)">
+        <div class="sheet-handle"></div>
+        <ExerciseDetailView
+          v-if="detailShow && detailId"
+          :key="detailId"
+          :exercise-id="detailId"
+          embedded
+          @close="detailShow = false"
+        />
+      </div>
+    </van-popup>
   </div>
 </template>
 
 <style scoped>
+.origin-seg {
+  display: flex;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.origin-seg .seg-btn {
+  flex: 1;
+}
+
 .nav-add {
   display: inline-flex;
   align-items: center;
@@ -251,6 +332,7 @@ function usageOf(item) {
 }
 
 .row-card {
+  transition: transform 0.12s ease;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -261,6 +343,10 @@ function usageOf(item) {
 
 .row-card:active {
   transform: scale(0.985);
+}
+
+.row-card:active {
+  transform: scale(0.99);
 }
 
 .row-avatar {
@@ -326,24 +412,6 @@ function usageOf(item) {
   padding: 4px 8px;
   margin-right: 2px;
   white-space: nowrap;
-}
-
-.icon-mini {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--sub);
-  font-size: 15px;
-}
-
-.icon-mini:active {
-  background: var(--surface-2);
-  color: var(--ink);
 }
 
 .icon-mini--danger:active {

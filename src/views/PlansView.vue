@@ -108,7 +108,7 @@ async function onFromSession(session) {
     </div>
 
     <van-action-sheet v-model:show="fromSessionShow" title="选一节课生成模板">
-      <div class="sheet-list">
+      <div class="sheet-list" v-swipe-close="() => (fromSessionShow = false)">
         <button
           v-for="session in recentSessions"
           :key="session.id"
@@ -240,44 +240,4 @@ async function onFromSession(session) {
   color: var(--accent-strong);
 }
 
-.sheet-list {
-  padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
-  max-height: 54vh;
-  overflow-y: auto;
-}
-
-.sheet-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 13px 12px;
-  margin-bottom: 6px;
-  border: none;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.sheet-item:active {
-  background: var(--line);
-}
-
-.sheet-item-main {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sheet-item-meta {
-  flex: none;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--sub);
-}
 </style>
