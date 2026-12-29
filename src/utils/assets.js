@@ -3,7 +3,19 @@ export function assetUrl(path) {
   return `${base.replace(/\/?$/, '/')}${String(path).replace(/^\//, '')}`;
 }
 
-export function logoSrc() {
+function iconSrc(path) {
   const version = typeof __APP_ICON_VERSION__ === 'string' ? __APP_ICON_VERSION__ : '';
-  return `${assetUrl('icons/logo.jpg')}${version ? `?v=${version}` : ''}`;
+  return `${assetUrl(path)}${version ? `?v=${version}` : ''}`;
+}
+
+export function logoSrc() {
+  return iconSrc('icons/logo.jpg');
+}
+
+export function logoBodySrc() {
+  return iconSrc('icons/logo-body.jpg');
+}
+
+export function logoArmSrc() {
+  return iconSrc('icons/logo-arm.png');
 }

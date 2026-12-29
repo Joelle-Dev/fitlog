@@ -1,27 +1,86 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import SessionCard from '../components/SessionCard.vue';
-import EmptyState from '../components/EmptyState.vue';
-import CatMascot from '../components/CatMascot.vue';
-import PawIcon from '../components/PawIcon.vue';
+import HomeCalendar from '../components/HomeCalendar.vue';
 import { useSessions } from '../composables/useSessions.js';
-import { usePlans } from '../composables/usePlans.js';
-import { buildStats, streakWeeks } from '../lib/stats.js';
-import { formatCompact } from '../utils/format.js';
-import { weekStart, addDays } from '../utils/months.js';
-import { dateKey } from '../utils/calendar.js';
-import { logoSrc } from '../utils/assets.js';
+import { useExercises } from '../composables/useExercises.js';
+import { logoSrc, logoBodySrc, logoArmSrc } from '../utils/assets.js';
 
 const router = useRouter();
 const { sessions, ensure } = useSessions();
-const { ensure: ensurePlans } = usePlans();
+const { exercises, ensure: ensureExercises } = useExercises();
 const ready = ref(false);
 const logoPreview = ref(false);
 const logoUrl = logoSrc();
+const logoBodyUrl = logoBodySrc();
+const logoArmUrl = logoArmSrc();
+const logoSpin = ref(false);
+const logoEgg = ref(false);
+const logoTilt = ref({ x: 0, y: 0 });
+const logoShift = ref({ x: 0, y: 0 });
+let spinTimer = null;
+let previewTimer = null;
+let eggTimer = null;
+let clickCount = 0;
+let lastClickAt = 0;
+
+const logoTiltStyle = computed(() => ({
+  transform: `perspective(260px) rotateX(${logoTilt.value.x}deg) rotateY(${logoTilt.value.y}deg) translate(${logoShift.value.x}px, ${logoShift.value.y}px)`
+}));
+
+function onLogoMove(event) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const px = (event.clientX - rect.left) / rect.width - 0.5;
+  const py = (event.clientY - rect.top) / rect.height - 0.5;
+  logoTilt.value = { x: Number((-py * 16).toFixed(2)), y: Number((px * 22).toFixed(2)) };
+  logoShift.value = { x: Number((px * 4).toFixed(2)), y: Number((py * 3).toFixed(2)) };
+}
+
+function resetLogoTilt() {
+  logoTilt.value = { x: 0, y: 0 };
+  logoShift.value = { x: 0, y: 0 };
+}
+
+function triggerLogoEgg() {
+  logoEgg.value = true;
+  clearTimeout(eggTimer);
+  eggTimer = setTimeout(() => {
+    logoEgg.value = false;
+  }, 1700);
+}
+
+function onLogoClick() {
+  const now = Date.now();
+  clickCount = now - lastClickAt < 900 ? clickCount + 1 : 1;
+  lastClickAt = now;
+
+  clearTimeout(previewTimer);
+  clearTimeout(spinTimer);
+  logoSpin.value = false;
+  requestAnimationFrame(() => {
+    logoSpin.value = true;
+  });
+  spinTimer = setTimeout(() => {
+    logoSpin.value = false;
+  }, 620);
+
+  if (clickCount >= 5) {
+    clickCount = 0;
+    triggerLogoEgg();
+    return;
+  }
+  previewTimer = setTimeout(() => {
+    logoPreview.value = true;
+  }, 460);
+}
+
+onBeforeUnmount(() => {
+  clearTimeout(spinTimer);
+  clearTimeout(previewTimer);
+  clearTimeout(eggTimer);
+});
 
 const QUICK = [
-  { to: '/calendar', label: '训练日历', icon: 'calendar-o', color: '#7fb6a0' },
   { to: '/plans', label: '训练计划', icon: 'bookmark-o', color: '#e8935a' },
   { to: '/library', label: '动作库', icon: 'apps-o', color: '#7ba7c7' },
   { to: '/chart', label: '训练分析', icon: 'chart-trending-o', color: '#e3a857' },
@@ -29,68 +88,44 @@ const QUICK = [
 ];
 
 onMounted(async () => {
-  await ensure();
-  await ensurePlans();
+  await Promise.all([ensure(), ensureExercises()]);
   ready.value = true;
 });
 
-const stats = computed(() => buildStats(sessions, { weeks: 4, exercises: [] }));
-const streak = computed(() => streakWeeks(sessions));
-const lastSession = computed(() => sessions[0] || null);
-
-
-
-const weekDays = computed(() => {
-  const start = weekStart(new Date());
-  const trained = new Set(sessions.map((session) => dateKey(session.startedAt)));
-  const todayKey = dateKey(new Date());
-  return ['一', '二', '三', '四', '五', '六', '日'].map((label, index) => {
-    const date = addDays(start, index);
-    const key = dateKey(date);
-    return {
-      label,
-      key,
-      day: date.getDate(),
-      trained: trained.has(key),
-      isToday: key === todayKey
-    };
-  });
-});
-
-const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).length);
-
-const greeting = computed(() => {
-  const hour = new Date().getHours();
-  if (hour < 5) return '夜深了';
-  if (hour < 11) return '早上好';
-  if (hour < 14) return '中午好';
-  if (hour < 18) return '下午好';
-  return '晚上好';
-});
-
-const trainedToday = computed(() => {
-  const today = dateKey(new Date());
-  return sessions.some((session) => dateKey(session.startedAt) === today);
-});
-
-const catMood = computed(() => (trainedToday.value || streak.value >= 2 ? 'cheer' : 'happy'));
-
-const catMessage = computed(() => {
-  if (!ready.value) return '果冻正在等你…';
-  if (trainedToday.value) return '今天已经记录啦，果冻给你拍拍爪～';
-  if (streak.value >= 2) return `已经连续 ${streak.value} 周有记录，今天也来盖个小爪印吧`;
-  if (lastSession.value) return '上一节课还在等你复盘，今天想练什么？';
-  return '从今天这节课开始，果冻陪你把训练攒起来';
-});
+const exerciseMuscles = computed(() =>
+  Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.muscle]))
+);
 </script>
 
 <template>
   <div class="page">
     <header class="home-head">
       <div class="home-brand">
-        <button class="home-logo-badge" type="button" aria-label="放大查看 FITLOG" @click="logoPreview = true">
-          <img class="home-logo" :src="logoUrl" alt="fitlog" />
-        </button>
+        <div class="home-logo-wrap">
+          <button
+            class="home-logo-badge"
+            :class="{ 'is-egg': logoEgg }"
+            type="button"
+            aria-label="放大查看 FITLOG"
+            :style="logoTiltStyle"
+            @pointermove="onLogoMove"
+            @pointerleave="resetLogoTilt"
+            @pointercancel="resetLogoTilt"
+            @pointerup="resetLogoTilt"
+            @click="onLogoClick"
+          >
+            <span class="home-logo-jelly" :class="{ 'is-spinning': logoSpin }">
+              <img class="home-logo" :src="logoUrl" alt="fitlog" />
+            </span>
+            <span class="logo-shine" aria-hidden="true"></span>
+          </button>
+          <transition name="egg-pop">
+            <span v-if="logoEgg" class="logo-egg-tip" role="status">果冻转晕啦～</span>
+          </transition>
+          <span v-if="logoEgg" class="logo-burst" aria-hidden="true">
+            <i v-for="n in 8" :key="n" :style="{ '--i': n }"></i>
+          </span>
+        </div>
         <div class="home-brand-text">
           <span class="home-logo-text">FITLOG</span>
           <span class="home-logo-sub">果冻陪你记录</span>
@@ -102,76 +137,7 @@ const catMessage = computed(() => {
     </header>
 
     <div class="page-body">
-      <section class="hello-card">
-        <div class="hello-cat">
-          <CatMascot :mood="catMood" :size="56" animate />
-        </div>
-        <div class="hello-main">
-          <div class="hello-title">{{ greeting }}，果冻陪你练</div>
-          <div class="hello-sub">{{ catMessage }}</div>
-        </div>
-        <PawIcon class="hello-paw" :size="22" />
-      </section>
-
-      <section class="hero">
-        <div class="hero-title">近 4 周训练</div>
-        <div class="hero-metrics">
-          <div class="metric">
-            <b>{{ stats.totals.sessions }}</b>
-            <span>次训练</span>
-          </div>
-          <div class="metric">
-            <b>{{ formatCompact(stats.totals.volume) }}</b>
-            <span>容量 kg</span>
-          </div>
-          <div class="metric">
-            <b>{{ streak }}</b>
-            <span>周连练</span>
-          </div>
-        </div>
-        <div class="week-strip">
-          <div class="week-strip-head">
-            <span>本周</span>
-            <span class="week-count">{{ weekTrained }}/7 天</span>
-          </div>
-          <div class="week-days">
-            <div
-              v-for="day in weekDays"
-              :key="day.key"
-              class="week-day"
-              :class="{ 'is-trained': day.trained, 'is-today': day.isToday }"
-            >
-              <span class="week-label">{{ day.label }}</span>
-              <span class="week-dot">
-                <PawIcon v-if="day.trained" :size="13" />
-                <template v-else>{{ day.day }}</template>
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <template v-if="ready">
-        <template v-if="lastSession">
-          <div class="section-title">
-            上一节课
-            <button class="text-btn" type="button" @click="router.push('/sessions')">全部课程</button>
-          </div>
-          <div class="tap" @click="router.push(`/sessions/${lastSession.id}`)">
-            <SessionCard :session="lastSession" />
-          </div>
-          <button
-            class="repeat-btn"
-            type="button"
-            @click="router.push({ path: '/record', query: { copyId: lastSession.id } })"
-          >
-            <van-icon name="play-circle-o" /> 照这节再练一次
-          </button>
-        </template>
-        <EmptyState v-else cat text="果冻已经坐好啦，记下第一节课吧">
-          <van-button size="small" round type="primary" @click="router.push('/record')">记第一节课</van-button>
-        </EmptyState>
-      </template>
+      <HomeCalendar v-if="ready" :sessions="sessions" :exercise-muscles="exerciseMuscles" />
 
       <div class="section-title">快捷入口</div>
       <div class="quick-grid">
@@ -200,7 +166,10 @@ const catMessage = computed(() => {
         @click="logoPreview = false"
       >
         <div class="logo-preview-card" @click.stop>
-          <img class="logo-preview-img" :src="logoUrl" alt="fitlog" />
+          <div class="logo-preview-stage">
+            <img class="logo-preview-input" :src="logoBodyUrl" alt="fitlog" />
+            <img class="logo-preview-arm" :src="logoArmUrl" alt="" aria-hidden="true" />
+          </div>
           <button class="logo-preview-close" type="button" aria-label="关闭" @click="logoPreview = false">
             <van-icon name="cross" />
           </button>
@@ -229,7 +198,14 @@ const catMessage = computed(() => {
   gap: 10px;
 }
 
+.home-logo-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .home-logo-badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -237,19 +213,206 @@ const catMessage = computed(() => {
   border: none;
   border-radius: 13px;
   background: var(--brand-cream);
-  box-shadow: inset 0 0 0 1px var(--ring), 0 3px 10px rgba(26, 50, 73, 0.05);
+  box-shadow: inset 0 0 0 1px var(--ring), 0 3px 10px rgba(120, 78, 52, 0.06);
   cursor: pointer;
-  transition: transform 0.12s ease;
+  touch-action: manipulation;
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+.logo-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.logo-shine::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -70%;
+  width: 42%;
+  height: 200%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.78) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg) translateX(-260%);
+  animation: logo-shine 4.6s ease-in-out infinite;
 }
 
 .home-logo-badge:active {
-  transform: scale(0.94);
+  box-shadow: inset 0 0 0 1px var(--ring), 0 1px 4px rgba(120, 78, 52, 0.08);
+}
+
+.home-logo-jelly {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: logo-jelly 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.home-logo-jelly.is-spinning {
+  animation: logo-spin 0.62s cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+.home-logo-badge:active .home-logo-jelly {
+  animation: none;
+  transform: scale(0.86, 1.08);
+  transition: transform 0.1s ease;
+}
+
+.home-logo-badge.is-egg .home-logo-jelly {
+  animation: logo-egg-wobble 0.55s ease-in-out 3;
 }
 
 .home-logo {
   display: block;
   height: 29px;
   width: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.logo-egg-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.egg-pop-enter-active,
+.egg-pop-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.egg-pop-enter-from,
+.egg-pop-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-4px) scale(0.9);
+}
+
+.logo-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.logo-burst i {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cat-orange, #e8935a);
+  animation: logo-burst 0.9s ease-out forwards;
+  animation-delay: calc(var(--i) * 12ms);
+}
+
+.logo-burst i:nth-child(2n) {
+  background: #7fb6a0;
+}
+
+.logo-burst i:nth-child(3n) {
+  background: #7ba7c7;
+}
+
+@keyframes logo-jelly {
+  0%,
+  58%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  64% {
+    transform: scale(1.07, 0.93) rotate(-3deg);
+  }
+  70% {
+    transform: scale(0.95, 1.06) rotate(2.5deg);
+  }
+  76% {
+    transform: scale(1.03, 0.98) rotate(-1deg);
+  }
+  82% {
+    transform: scale(0.99, 1.01) rotate(0deg);
+  }
+}
+
+@keyframes logo-spin {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.12, 0.9) rotate(160deg);
+  }
+  70% {
+    transform: scale(0.94, 1.08) rotate(330deg);
+  }
+  100% {
+    transform: scale(1) rotate(360deg);
+  }
+}
+
+@keyframes logo-shine {
+  0%,
+  72% {
+    transform: skewX(-18deg) translateX(-260%);
+  }
+  100% {
+    transform: skewX(-18deg) translateX(620%);
+  }
+}
+
+@keyframes logo-egg-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-14deg) scale(1.06);
+  }
+  75% {
+    transform: rotate(14deg) scale(1.06);
+  }
+}
+
+@keyframes logo-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(calc(var(--i) * 45deg)) translateY(0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 45deg)) translateY(-30px) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-shine::before,
+  .home-logo-jelly,
+  .home-logo-badge.is-egg .home-logo-jelly,
+  .logo-burst i,
+  .logo-preview-arm {
+    animation: none;
+  }
 }
 
 .home-brand-text {
@@ -274,58 +437,6 @@ const catMessage = computed(() => {
   color: var(--sub);
 }
 
-.hello-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 14px 14px 12px;
-  margin-bottom: 12px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-
-.hello-cat {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 20px;
-  background: var(--brand-cream);
-}
-
-.hello-main {
-  min-width: 0;
-  flex: 1;
-}
-
-.hello-title {
-  font-size: 14.5px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.hello-sub {
-  margin-top: 3px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
-.hello-paw {
-  position: absolute;
-  right: -4px;
-  bottom: -6px;
-  color: var(--accent);
-  opacity: 0.18;
-  transform: rotate(-16deg);
-}
-
 .home-icon-btn {
   width: 38px;
   height: 38px;
@@ -346,122 +457,10 @@ const catMessage = computed(() => {
   background: var(--surface-2);
 }
 
-.week-strip {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--hero-line);
-}
-
-.week-strip-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 0.72;
-  margin-bottom: 8px;
-}
-
-.week-count {
-  font-variant-numeric: tabular-nums;
-  color: var(--accent-strong);
-  opacity: 1;
-}
-
-.week-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.week-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-
-.week-label {
-  font-size: 10px;
-  font-weight: 600;
-  opacity: 0.62;
-}
-
-.week-dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--hero-text); opacity: 0.6;
-  background: rgba(255, 255, 255, 0.3);
-  border: 1px solid var(--hero-line);
-  font-variant-numeric: tabular-nums;
-}
-
-.week-dot .van-icon,
-.week-dot .paw-icon {
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.week-day.is-trained .week-dot {
-  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
-  border-color: var(--accent);
-  color: var(--cat-ink);
-}
-
-.week-day.is-today .week-dot {
-  box-shadow: 0 0 0 2px rgba(243, 161, 102, 0.55);
-}
-
-.week-day.is-today .week-label {
-  opacity: 1;
-  color: var(--accent-strong);
-}
-
-.tap {
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.tap:active {
-  transform: scale(0.985);
-}
-
-.repeat-btn {
-  width: 100%;
-  height: 42px;
-  margin-top: -2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--accent-strong);
-  font-size: 13px;
-  font-weight: 800;
-  box-shadow: var(--shadow-sm);
-}
-
-.repeat-btn .van-icon {
-  font-size: 16px;
-}
-
-.repeat-btn:active {
-  transform: scale(0.985);
-  background: var(--surface-2);
-}
-
 .quick-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .quick-item {
@@ -517,19 +516,54 @@ const catMessage = computed(() => {
   aspect-ratio: 1 / 1;
   border-radius: 30px;
   background: var(--brand-cream);
-  box-shadow: 0 24px 60px rgba(15, 31, 48, 0.32), inset 0 0 0 1px var(--ring);
+  box-shadow: 0 24px 60px rgba(61, 39, 28, 0.32), inset 0 0 0 1px var(--ring);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 30px;
 }
 
-.logo-preview-img {
+.logo-preview-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 512 / 443;
+}
+
+.logo-preview-input,
+.logo-preview-arm {
+  position: absolute;
+  inset: 0;
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.logo-preview-arm {
+  transform-origin: 45.9% 53%;
+  animation: logo-arm-curl 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes logo-arm-curl {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-15deg);
+  }
+  55% {
+    transform: rotate(-14deg);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+  85% {
+    transform: rotate(-2deg);
+  }
 }
 
 .logo-preview-close {

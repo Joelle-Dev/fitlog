@@ -21,6 +21,10 @@ function openDetail(session) {
   detailShow.value = true;
 }
 
+function repeatSession(session) {
+  router.push({ path: '/record', query: { copyId: session.id } });
+}
+
 onMounted(async () => {
   await ensure();
   ready.value = true;
@@ -40,9 +44,6 @@ function groupVolume(items) {
 <template>
   <div class="page">
     <van-nav-bar title="课程记录" fixed placeholder safe-area-inset-top>
-      <template #left>
-        <button class="nav-link" type="button" @click="router.push('/calendar')">日历</button>
-      </template>
       <template #right>
         <button class="nav-add" type="button" aria-label="记一节课" @click="router.push('/record')">
           <van-icon name="plus" />
@@ -77,13 +78,14 @@ function groupVolume(items) {
               </span>
               <span class="hint">容量 {{ groupVolume(group.items) }} kg</span>
             </div>
-            <div
-              v-for="session in group.items"
-              :key="session.id"
-              class="session-wrap"
-              @click="openDetail(session)"
-            >
-              <SessionCard :session="session" />
+            <div v-for="session in group.items" :key="session.id" class="session-item">
+              <div class="session-wrap" @click="openDetail(session)">
+                <SessionCard :session="session" />
+              </div>
+              <button class="repeat-link" type="button" @click="repeatSession(session)">
+                <van-icon name="replay" />
+                按照这节课再练一次
+              </button>
             </div>
           </section>
         </template>
@@ -116,19 +118,6 @@ function groupVolume(items) {
 </template>
 
 <style scoped>
-
-.nav-link {
-  border: none;
-  background: none;
-  padding: 6px 2px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.nav-link:active {
-  opacity: 0.6;
-}
 
 .overview {
   display: grid;
@@ -181,6 +170,10 @@ function groupVolume(items) {
   gap: 8px;
 }
 
+.session-item {
+  margin-bottom: 2px;
+}
+
 .session-wrap {
   cursor: pointer;
   transition: transform 0.12s ease;
@@ -188,5 +181,27 @@ function groupVolume(items) {
 
 .session-wrap:active {
   transform: scale(0.985);
+}
+
+.repeat-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin: 5px 2px 8px auto;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.repeat-link .van-icon {
+  font-size: 13px;
+}
+
+.repeat-link:active {
+  opacity: 0.6;
 }
 </style>

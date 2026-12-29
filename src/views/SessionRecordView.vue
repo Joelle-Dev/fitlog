@@ -1,10 +1,13 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showToast } from 'vant';
 import BlockEditor from '../components/BlockEditor.vue';
 import RestTimer from '../components/RestTimer.vue';
 import CatMascot from '../components/CatMascot.vue';
+import SparkIcon from '../components/SparkIcon.vue';
+import { useSpeechToText } from '../composables/useSpeechToText.js';
+import { appendSpeechText } from '../utils/speechText.js';
 import { MUSCLES } from '../utils/exercises.js';
 import {
   SESSION_KINDS,
@@ -47,6 +50,29 @@ const restTimerRef = ref(null);
 const aiShow = ref(false);
 const aiText = ref('');
 const aiBusy = ref(false);
+const speech = useSpeechToText();
+
+watch(aiShow, (show) => {
+  if (!show && speech.listening.value) speech.stop();
+});
+
+const speechHint = computed(() => {
+  if (speech.listening.value) return '正在听，说完点「停止」';
+  if (!speech.supported) return '当前浏览器不支持语音，可用键盘上的听写';
+  return '不想打字？点一下直接说，自动转成文字';
+});
+
+function appendSpeech(text) {
+  aiText.value = appendSpeechText(aiText.value, text);
+}
+
+function onToggleSpeech() {
+  if (!speech.supported) {
+    showToast('这个浏览器不支持语音输入，可用键盘上的听写');
+    return;
+  }
+  speech.toggle(appendSpeech);
+}
 
 const isEdit = computed(() => Boolean(route.query.id));
 const copyOptions = computed(() => sessions.slice(0, 8));
@@ -99,6 +125,9 @@ onMounted(async () => {
 
 // 贴一段话 → 解析 → 填进表单，并把动作存进动作库（教练原话存为要点）
 async function onAiParse() {
+  if (speech.listening.value) speech.stop();
+  const pending = speech.interim.value.trim();
+  if (pending) appendSpeech(pending);
   const text = aiText.value.trim();
   if (!text) {
     showToast('先贴一段训练笔记');
@@ -252,7 +281,7 @@ function goBack() {
     <div class="page-body">
       <div class="ai-sticky">
         <button type="button" class="ai-banner" @click="aiShow = true">
-          <span class="ai-banner-icon"><van-icon name="magic-stick" /></span>
+          <span class="ai-banner-icon"><SparkIcon :size="21" /></span>
           <span class="ai-banner-main">
             <b>AI 整理笔记</b>
             <i>贴一段话，自动填好动作和组次</i>
@@ -377,8 +406,25 @@ function goBack() {
     <van-popup v-model:show="aiShow" position="bottom" round safe-area-inset-bottom>
       <div class="ai-sheet sheet-body" v-swipe-close="() => (aiShow = false)">
         <div class="sheet-handle"></div>
-        <div class="ai-sheet-title">AI 整理笔记</div>
+        <div class="ai-sheet-title"><SparkIcon :size="18" /> AI 整理笔记</div>
         <div class="ai-sheet-sub">把教练说的、自己记的整段贴进来，格式随意；教练的口令会存成动作要点</div>
+        <div class="voice-bar">
+          <button
+            type="button"
+            class="voice-btn"
+            :class="{ 'is-listening': speech.listening.value }"
+            @click="onToggleSpeech"
+          >
+            <van-icon :name="speech.listening.value ? 'volume-o' : 'audio'" />
+            {{ speech.listening.value ? '停止录音' : '语音输入' }}
+          </button>
+          <span class="voice-hint">{{ speechHint }}</span>
+        </div>
+        <div v-if="speech.listening.value" class="voice-live">
+          <span class="voice-dot"></span>
+          {{ speech.interim.value || '在听，直接说训练内容就行…' }}
+        </div>
+        <div v-else-if="speech.error.value" class="voice-error">{{ speech.error.value }}</div>
         <van-field
           v-model="aiText"
           type="textarea"
@@ -535,8 +581,11 @@ function goBack() {
 
 
 .ai-sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .ai-sheet-sub {
@@ -550,6 +599,92 @@ function goBack() {
   margin-top: 8px;
   font-size: 11px;
   line-height: 1.5;
+}
+
+.voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.voice-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
+  color: var(--cat-ink);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 5px 12px var(--cat-shadow);
+}
+
+.voice-btn .van-icon {
+  font-size: 16px;
+}
+
+.voice-btn.is-listening {
+  background: var(--danger);
+  color: #fff;
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes voice-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(223, 109, 98, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(223, 109, 98, 0);
+  }
+}
+
+.voice-hint {
+  min-width: 0;
+  flex: 1;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--sub);
+}
+
+.voice-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 8px;
+  font-size: 12px;
+  color: var(--accent-strong);
+}
+
+.voice-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: voice-blink 1s ease-in-out infinite;
+}
+
+@keyframes voice-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.voice-error {
+  margin: -2px 0 8px;
+  font-size: 12px;
+  color: var(--danger);
 }
 
 .ai-sheet-actions {

@@ -61,6 +61,11 @@ function cueTextOf(block) {
   return exercise?.cues || [];
 }
 
+function onRepeat() {
+  if (!session.value) return;
+  leaveTo(`/record?copyId=${session.value.id}`);
+}
+
 async function onSaveTemplate() {
   if (!session.value) return;
   try {
@@ -139,6 +144,11 @@ function onDelete() {
           <div class="notes-label">课后小结</div>
           <div class="notes-text">{{ session.notes }}</div>
         </div>
+
+        <button class="detail-repeat" type="button" @click="onRepeat">
+          <van-icon name="replay" />
+          按照这节课再练一次
+        </button>
       </div>
 
       <div class="section-title">
@@ -272,6 +282,31 @@ function onDelete() {
   line-height: 1.65;
   color: var(--ink-soft);
   white-space: pre-wrap;
+}
+
+.detail-repeat {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-2);
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.detail-repeat .van-icon {
+  font-size: 15px;
+}
+
+.detail-repeat:active {
+  transform: scale(0.99);
+  background: var(--accent-soft);
 }
 
 .block-head {

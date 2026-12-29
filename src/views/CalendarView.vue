@@ -1,119 +1,43 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import MonthCalendar from '../components/MonthCalendar.vue';
+import CalendarMonthCard from '../components/CalendarMonthCard.vue';
 import CatMascot from '../components/CatMascot.vue';
 import SessionCard from '../components/SessionCard.vue';
 import { useSessions } from '../composables/useSessions.js';
 import { useExercises } from '../composables/useExercises.js';
-import {
-  dateKey,
-  sessionsByDay,
-  monthTitle,
-  shiftMonth,
-  monthSummary
-} from '../utils/calendar.js';
-import { formatWeekday, formatCompact, formatDuration } from '../utils/format.js';
-import { sessionSetCount, sessionVolume, formatVolume } from '../utils/volume.js';
+import { useCalendarMonth } from '../composables/useCalendarMonth.js';
+import { formatCompact } from '../utils/format.js';
 
 const route = useRoute();
 const router = useRouter();
 const { sessions, ensure } = useSessions();
 const { exercises, ensure: ensureExercises } = useExercises();
-
 const ready = ref(false);
-const now = new Date();
-const year = ref(now.getFullYear());
-const month = ref(now.getMonth());
-const selectedKey = ref(dateKey(now));
-
-const byDay = computed(() => sessionsByDay([...sessions]));
 
 const exerciseMuscles = computed(() =>
   Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.muscle]))
 );
 
-const summary = computed(() => monthSummary(sessions, year.value, month.value));
-
-const selectedSessions = computed(() => byDay.value.get(selectedKey.value) || []);
-
-const selectedDate = computed(() => {
-  const [y, m, d] = String(selectedKey.value).split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-});
-
-const selectedLabel = computed(() => {
-  const date = selectedDate.value;
-  return `${date.getMonth() + 1}月${date.getDate()}日 · ${formatWeekday(date)}`;
-});
-
-const selectedIsToday = computed(() => selectedKey.value === dateKey(new Date()));
-
-const selectedSummary = computed(() => {
-  const items = selectedSessions.value;
-  if (!items.length) return '';
-  const sets = items.reduce((sum, session) => sum + sessionSetCount(session), 0);
-  const volume = items.reduce((sum, session) => sum + sessionVolume(session), 0);
-  const minutes = items.reduce((sum, session) => sum + (Number(session.durationMin) || 0), 0);
-  const parts = [`${items.length} 次训练`];
-  if (sets) parts.push(`${sets} 组`);
-  if (volume > 0) parts.push(`容量 ${formatVolume(volume)} kg`);
-  if (minutes) parts.push(formatDuration(minutes));
-  return parts.join(' · ');
-});
-
-const isCurrentMonth = computed(() => {
-  const today = new Date();
-  return year.value === today.getFullYear() && month.value === today.getMonth();
-});
-
-function monthSessionsOf(y, m) {
-  return sessions.filter((session) => {
-    const date = new Date(session.startedAt);
-    return date.getFullYear() === y && date.getMonth() === m;
-  });
-}
-
-function defaultSelectedKey(y, m) {
-  const today = new Date();
-  const todayKey = dateKey(today);
-  const items = monthSessionsOf(y, m);
-  if (y === today.getFullYear() && m === today.getMonth()) {
-    if (items.some((session) => dateKey(session.startedAt) === todayKey)) return todayKey;
-  }
-  if (items.length) {
-    const latest = items.reduce((best, session) =>
-      session.startedAt > best.startedAt ? session : best
-    );
-    return dateKey(latest.startedAt);
-  }
-  if (y === today.getFullYear() && m === today.getMonth()) return todayKey;
-  return dateKey(new Date(y, m, 1));
-}
-
-function applyMonth(nextYear, nextMonth, preferredKey = '') {
-  year.value = nextYear;
-  month.value = nextMonth;
-  selectedKey.value = preferredKey || defaultSelectedKey(nextYear, nextMonth);
-}
-
-function stepMonth(delta) {
-  const next = shiftMonth(year.value, month.value, delta);
-  applyMonth(next.year, next.month);
-}
-
-function goToday() {
-  const today = new Date();
-  applyMonth(today.getFullYear(), today.getMonth(), dateKey(today));
-}
-
-function onSelectDay(day) {
-  if (!day.inMonth) {
-    year.value = day.year;
-    month.value = day.month;
-  }
-  selectedKey.value = day.key;
-}
+const {
+  year,
+  month,
+  selectedKey,
+  summary,
+  selectedSessions,
+  selectedLabel,
+  selectedSummary,
+  selectedIsToday,
+  isCurrentMonth,
+  monthTitleText,
+  monthSubText,
+  defaultSelectedKey,
+  applyMonth,
+  stepMonth,
+  goToday,
+  selectDay,
+  selectDate
+} = useCalendarMonth(() => sessions, { emptySummary: '还没有训练记录' });
 
 function goRecord() {
   router.push({ path: '/record', query: { date: selectedKey.value } });
@@ -126,9 +50,8 @@ function goBack() {
 
 onMounted(async () => {
   await Promise.all([ensure(), ensureExercises()]);
-  const queryDate = route.query.date ? new Date(`${route.query.date}T00:00:00`) : null;
-  if (queryDate && !Number.isNaN(queryDate.getTime())) {
-    applyMonth(queryDate.getFullYear(), queryDate.getMonth(), dateKey(queryDate));
+  if (route.query.date) {
+    selectDate(String(route.query.date));
   } else {
     applyMonth(year.value, month.value, defaultSelectedKey(year.value, month.value));
   }
@@ -147,39 +70,21 @@ onMounted(async () => {
     </van-nav-bar>
 
     <div class="page-body">
-      <div class="card cal-card">
-        <div class="cal-toolbar">
-          <button class="month-btn" type="button" aria-label="上个月" @click="stepMonth(-1)">
-            <van-icon name="arrow-left" />
-          </button>
-          <div class="month-label">
-            <div class="month-title">
-              {{ monthTitle(year, month) }}
-              <span v-if="isCurrentMonth" class="month-now">本月</span>
-            </div>
-            <div class="month-sub">
-              {{ ready && summary.sessions ? `练了 ${summary.days} 天 · ${summary.sessions} 次` : '还没有训练记录' }}
-            </div>
-          </div>
-          <button class="month-btn" type="button" aria-label="下个月" @click="stepMonth(1)">
-            <van-icon name="arrow" />
-          </button>
-        </div>
-
-        <MonthCalendar
-          :year="year"
-          :month="month"
-          :sessions="sessions"
-          :selected-key="selectedKey"
-          :exercise-muscles="exerciseMuscles"
-          @select="onSelectDay"
-        />
-
-        <div class="cal-legend">
-          <span class="legend-item"><i class="legend-mark">臀</i>显示当天部位</span>
-          <span class="legend-item"><i class="legend-ring"></i>描边 = 今天</span>
-        </div>
-
+      <CalendarMonthCard
+        :year="year"
+        :month="month"
+        :sessions="sessions"
+        :selected-key="selectedKey"
+        :exercise-muscles="exerciseMuscles"
+        :title="monthTitleText"
+        :subtitle="monthSubText"
+        :is-current-month="isCurrentMonth"
+        :selected-is-today="selectedIsToday"
+        @prev="stepMonth(-1)"
+        @next="stepMonth(1)"
+        @today="goToday"
+        @select="selectDay"
+      >
         <div class="month-stats">
           <div class="month-stat">
             <b>{{ summary.days }}</b>
@@ -198,7 +103,7 @@ onMounted(async () => {
             <span>容量 kg</span>
           </div>
         </div>
-      </div>
+      </CalendarMonthCard>
 
       <div class="day-head">
         <div class="day-main">
@@ -249,109 +154,6 @@ onMounted(async () => {
 .nav-today.is-muted {
   color: var(--sub);
   font-weight: 500;
-}
-
-.cal-card {
-  padding: 14px 12px 14px;
-}
-
-.cal-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 0 2px 12px;
-}
-
-.month-btn {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--ink-soft);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-}
-
-.month-btn:active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  transform: scale(0.94);
-}
-
-.month-btn {
-  border-radius: 14px;
-}
-
-.month-label {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-}
-
-.month-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--ink);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-
-.month-now {
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
-.month-sub {
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--sub);
-}
-
-.cal-legend {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--sub);
-}
-
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.legend-mark {
-  font-style: normal;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border-radius: 4px;
-  padding: 2px 3px;
-}
-
-.legend-ring {
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1.5px var(--accent-strong);
 }
 
 .month-stats {

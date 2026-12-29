@@ -81,7 +81,6 @@ const meta = computed(() => {
 
 <style scoped>
 .session-card {
-  transition: transform 0.12s ease;
   position: relative;
   overflow: hidden;
   padding: 14px 14px 13px 17px;

@@ -1,6 +1,6 @@
 import { formatDateTime, formatDate } from './format.js';
 import { sessionKindLabel } from './sessions.js';
-import { sessionVolume, sessionSetCount, formatVolume } from './volume.js';
+import { sessionVolume, sessionSetCount } from './volume.js';
 
 export const CSV_BOM = '\uFEFF';
 

@@ -8,7 +8,8 @@ const props = defineProps({
   month: { type: Number, required: true },
   sessions: { type: Array, default: () => [] },
   selectedKey: { type: String, default: '' },
-  exerciseMuscles: { type: Object, default: () => ({}) }
+  exerciseMuscles: { type: Object, default: () => ({}) },
+  compact: { type: Boolean, default: false }
 });
 
 defineEmits(['select']);
@@ -68,7 +69,7 @@ function cellLabel(day) {
 </script>
 
 <template>
-  <div class="cal" role="group" :aria-label="`${year}年${month + 1}月训练日历`">
+  <div class="cal" :class="{ 'is-compact': compact }" role="group" :aria-label="`${year}年${month + 1}月训练日历`">
     <div class="cal-head" aria-hidden="true">
       <span v-for="label in WEEKDAY_LABELS" :key="label">{{ label }}</span>
     </div>
@@ -239,6 +240,45 @@ function cellLabel(day) {
 
 .cal-cell.is-out.is-selected {
   opacity: 1;
+}
+
+.cal.is-compact .cal-head {
+  padding: 0 2px 6px;
+}
+
+.cal.is-compact .cal-head span {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.cal.is-compact .cal-grid {
+  gap: 3px 1px;
+}
+
+.cal.is-compact .cal-cell {
+  height: 41px;
+  border-radius: 11px;
+  gap: 2px;
+}
+
+.cal.is-compact .cal-num {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cal.is-compact .cal-muscles {
+  gap: 1.5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.cal.is-compact .cal-count {
+  font-size: 8px;
+}
+
+.cal.is-compact .cal-cell.is-selected {
+  box-shadow: 0 3px 9px var(--cat-shadow);
 }
 
 [data-theme='dark'] .cal-cell.has-training {

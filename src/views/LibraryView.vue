@@ -119,7 +119,7 @@ function usageOf(item) {
 </script>
 
 <template>
-  <div class="page">
+  <div class="page page--library">
     <van-nav-bar title="训练库" fixed placeholder safe-area-inset-top>
       <template #right>
         <button
@@ -134,7 +134,7 @@ function usageOf(item) {
       </template>
     </van-nav-bar>
 
-    <van-tabs v-model:active="activeTab" :swipeable="false">
+    <van-tabs v-model:active="activeTab" :swipeable="false" class="library-tabs">
       <van-tab name="exercises">
         <template #title>
           动作库 <span class="tab-count">{{ exercises.length }}</span>
@@ -284,7 +284,6 @@ function usageOf(item) {
   flex: 1;
 }
 
-
 .tab-count {
   display: inline-block;
   flex: none;
@@ -298,27 +297,66 @@ function usageOf(item) {
   font-variant-numeric: tabular-nums;
 }
 
+.page--library {
+  background: var(--bg);
+  background-image: none;
+}
+
+.library-tabs {
+  background: var(--bg);
+}
+
+.library-tabs :deep(.van-tabs__wrap) {
+  position: sticky;
+  top: calc(46px + env(safe-area-inset-top));
+  z-index: 18;
+  background: var(--nav-bg);
+  box-shadow: 0 1px 0 var(--hairline-soft);
+}
+
 .lib-search {
-  padding: 4px 0 8px;
+  --van-search-input-height: 22px;
+  padding: 2px 0 10px;
+  background: transparent;
 }
 
 .lib-search :deep(.van-search__content) {
-  border-radius: 12px;
-  padding: 6px 10px;
+  height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(120, 78, 52, 0.03);
+}
+
+.lib-search :deep(.van-field__left-icon) {
+  margin-right: 3px;
+  font-size: 15px;
+  color: var(--sub);
+}
+
+.lib-search :deep(.van-field__control) {
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--ink);
+}
+
+.lib-search :deep(.van-field__control::placeholder) {
+  font-size: 12.5px;
+  color: var(--sub);
+}
+
+.lib-search :deep(.van-icon-clear) {
+  font-size: 14px;
 }
 
 .row-card {
-  transition: transform 0.12s ease;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 13px 14px;
   cursor: pointer;
   transition: transform 0.12s ease;
-}
-
-.row-card:active {
-  transform: scale(0.985);
 }
 
 .row-card:active {
