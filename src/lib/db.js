@@ -1,5 +1,5 @@
 const DB_NAME = 'fitlog-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const SESSION_INDEXES = [
   ['startedAt', 'startedAt'],
@@ -7,6 +7,7 @@ const SESSION_INDEXES = [
 ];
 
 const EXERCISE_INDEXES = [['muscle', 'muscle']];
+const METRIC_INDEXES = [['date', 'date']];
 
 let dbPromise = null;
 
@@ -62,6 +63,9 @@ export function openDB() {
       if (!db.objectStoreNames.contains('plans')) {
         db.createObjectStore('plans', { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains('metrics')) {
+        db.createObjectStore('metrics', { keyPath: 'id' });
+      }
 
       const sessions = request.transaction.objectStore('sessions');
       for (const [name, keyPath] of SESSION_INDEXES) {
@@ -70,6 +74,10 @@ export function openDB() {
       const exercises = request.transaction.objectStore('exercises');
       for (const [name, keyPath] of EXERCISE_INDEXES) {
         ensureIndex(exercises, name, keyPath);
+      }
+      const metrics = request.transaction.objectStore('metrics');
+      for (const [name, keyPath] of METRIC_INDEXES) {
+        ensureIndex(metrics, name, keyPath);
       }
     };
 
@@ -167,5 +175,5 @@ export async function countOf(storeName) {
 }
 
 export async function clearAll() {
-  await Promise.all(['sessions', 'exercises', 'equipment', 'plans'].map(clearStore));
+  await Promise.all(['sessions', 'exercises', 'equipment', 'plans', 'metrics'].map(clearStore));
 }

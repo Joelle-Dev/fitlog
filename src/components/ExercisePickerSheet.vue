@@ -112,51 +112,6 @@ function close() {
 </template>
 
 <style scoped>
-.picker-head {
-  padding: 10px 16px 2px;
-  border-bottom: 1px solid var(--line);
-}
-
-.picker-title {
-  font-size: 16px;
-  font-weight: 800;
-  text-align: center;
-  margin-bottom: 2px;
-  color: var(--ink);
-}
-
-.picker-head :deep(.van-search) {
-  padding: 10px 0 6px;
-}
-
-.picker-head :deep(.van-search__content) {
-  border-radius: 12px;
-  padding: 6px 10px;
-}
-
-.picker-list {
-  overflow-y: auto;
-  padding: 8px 12px calc(24px + env(safe-area-inset-bottom));
-}
-
-.picker-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: none;
-  background: none;
-  padding: 10px 6px;
-  border-radius: 12px;
-  color: var(--ink);
-  font-size: 15px;
-  text-align: left;
-}
-
-.picker-item:active {
-  background: var(--surface-2);
-}
-
 .picker-avatar {
   flex: none;
   width: 36px;
@@ -167,15 +122,6 @@ function close() {
   justify-content: center;
   font-size: 15px;
   font-weight: 800;
-}
-
-.picker-name {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .picker-item--create {

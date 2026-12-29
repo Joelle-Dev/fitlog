@@ -8,18 +8,23 @@ import { clearAll } from '../lib/db.js';
 import { resetToDefaults } from '../lib/seed.js';
 import { currentTheme, setTheme } from '../utils/theme.js';
 import { getAiConfig, saveAiConfig, AI_ENDPOINT_DEFAULT, AI_MODEL_DEFAULT } from '../lib/aiParse.js';
+import { getSetting, setSetting } from '../lib/storage.js';
+import { NUTRITION_PROFILE_KEY, normalizeNutritionProfile } from '../utils/nutritionProfile.js';
 import { logoSrc } from '../utils/assets.js';
+import CatMascot from '../components/CatMascot.vue';
 import { checkForUpdate, applyPendingUpdate } from '../lib/appUpdate.js';
 import { useSessions } from '../composables/useSessions.js';
 import { useExercises } from '../composables/useExercises.js';
 import { useEquipment } from '../composables/useEquipment.js';
 import { usePlans } from '../composables/usePlans.js';
+import { useMetrics } from '../composables/useMetrics.js';
 
 const router = useRouter();
 const { reload: reloadSessions } = useSessions();
 const { reload: reloadExercises } = useExercises();
 const { reload: reloadEquipment } = useEquipment();
 const { reload: reloadPlans } = usePlans();
+const { reload: reloadMetrics } = useMetrics();
 
 const logoUrl = logoSrc();
 const dark = ref(currentTheme() === 'dark');
@@ -51,7 +56,7 @@ function onThemeChange(value) {
 async function onExportBackup() {
   busy.value = true;
   try {
-    const result = await exportBackup();
+    const result = await exportBackup(getSetting(NUTRITION_PROFILE_KEY, null));
     saveBlob(result.blob, result.filename);
     showToast('备份已导出，收好这份文件');
   } catch (err) {
@@ -93,8 +98,22 @@ async function onFileChange(event) {
       busy.value = true;
       try {
         const result = await importBackup(text, 'merge');
-        await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans()]);
-        const merged = result.stats ? result.stats.sessions.merged + result.stats.exercises.merged + result.stats.equipment.merged : 0;
+        if (result.profile) {
+          const incoming = normalizeNutritionProfile(result.profile);
+          const current = getSetting(NUTRITION_PROFILE_KEY, null);
+          const keep = current
+            ? Object.fromEntries(
+              Object.entries(normalizeNutritionProfile(current)).filter(
+                ([, value]) => value !== '' && value !== null && value !== undefined
+              )
+            )
+            : {};
+          setSetting(NUTRITION_PROFILE_KEY, normalizeNutritionProfile({ ...incoming, ...keep }));
+        }
+        await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans(), reloadMetrics()]);
+        const merged = result.stats
+          ? result.stats.sessions.merged + result.stats.exercises.merged + result.stats.equipment.merged + (result.stats.metrics?.merged || 0)
+          : 0;
         showToast(
           merged
             ? `导入完成：新增 ${result.counts.sessions} 条训练，${merged} 处重复已合并`
@@ -152,8 +171,8 @@ function onDedupe() {
       busy.value = true;
       try {
         const result = await dedupeData();
-        await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans()]);
-        const total = result.removed.sessions + result.removed.exercises + result.removed.equipment;
+        await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans(), reloadMetrics()]);
+        const total = result.removed.sessions + result.removed.exercises + result.removed.equipment + (result.removed.metrics || 0);
         showToast(total ? `已合并 ${total} 条重复记录` : '没有发现重复记录');
       } catch (err) {
         showToast(err.message || '合并失败');
@@ -175,7 +194,7 @@ function onReset() {
       busy.value = true;
       try {
         await resetToDefaults();
-        await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans()]);
+        await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans(), reloadMetrics()]);
         showToast('已恢复默认数据');
         router.replace('/');
       } catch (err) {
@@ -196,7 +215,7 @@ function onClear() {
   })
     .then(async () => {
       await clearAll();
-      await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans()]);
+      await Promise.all([reloadSessions(), reloadExercises(), reloadEquipment(), reloadPlans(), reloadMetrics()]);
       showToast('已清空');
       router.replace('/');
     })
@@ -276,15 +295,16 @@ function onClear() {
       </div>
       <div class="card about-card">
         <div class="about-brand">
-          <div class="about-mark">
-            <img :src="logoUrl" alt="fitlog" />
+          <div class="about-mark about-mark--cat">
+            <CatMascot mood="sleep" :size="48" />
           </div>
           <div class="about-main">
-            <div class="about-name">fitlog · 训练日志</div>
+            <div class="about-name">fitlog · 果冻训练日志</div>
             <div class="muted">本地构建 {{ buildLabel }}</div>
           </div>
         </div>
         <div class="about-note muted">
+          果冻陪你把每次训练记下来，慢慢攒成自己的小档案。
           所有训练数据只保存在本机浏览器（IndexedDB），不会上传。
           换设备或清理浏览器前记得先导出备份。
         </div>
@@ -321,6 +341,10 @@ function onClear() {
   align-items: center;
   justify-content: center;
   padding: 6px;
+}
+
+.about-mark--cat {
+  background: var(--brand-cream);
 }
 
 .about-mark img {

@@ -53,12 +53,12 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'prompt',
         manifest: {
-          name: 'fitlog · 训练日志',
+          name: 'fitlog · 果冻训练日志',
           short_name: 'fitlog',
-          description: '记录每一节私教课与自主训练，沉淀动作要点，练成自己的训练体系。',
+          description: '记录每一节私教课与自主训练，猫咪果冻陪你把每次训练记成美好日常。',
           lang: 'zh-CN',
-          theme_color: '#16324f',
-          background_color: '#fdf3f1',
+          theme_color: '#fff8f2',
+          background_color: '#fff8f2',
           display: 'standalone',
           orientation: 'portrait',
           start_url: startUrl,

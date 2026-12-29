@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { showToast } from 'vant';
 import BlockEditor from '../components/BlockEditor.vue';
 import RestTimer from '../components/RestTimer.vue';
+import CatMascot from '../components/CatMascot.vue';
 import { MUSCLES } from '../utils/exercises.js';
 import {
   SESSION_KINDS,
@@ -259,6 +260,13 @@ function goBack() {
           <van-icon name="arrow" class="ai-banner-arrow" />
         </button>
       </div>
+      <div class="record-greeting">
+        <CatMascot mood="happy" :size="46" />
+        <div class="record-greeting-main">
+          <b>{{ isEdit ? '果冻帮你把修改记下来' : '练完啦？果冻帮你收好这节课' }}</b>
+          <span>{{ isEdit ? '改完点保存，动作和要点都不会丢' : '随手记几笔，下一次训练会更有底气' }}</span>
+        </div>
+      </div>
       <div class="card info-card">
         <div class="form-label-row">
           <span class="form-label">训练时间</span>
@@ -433,7 +441,7 @@ function goBack() {
   margin: -14px calc(var(--pad-x) * -1) 12px;
   padding: 10px var(--pad-x) 12px;
   background: var(--bg);
-  box-shadow: 0 10px 20px rgba(26, 50, 73, 0.07);
+  box-shadow: 0 10px 20px rgba(120, 78, 52, 0.08);
 }
 
 .ai-banner {
@@ -442,9 +450,9 @@ function goBack() {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid rgba(136, 214, 50, 0.35);
+  border: 1px solid rgba(243, 161, 102, 0.35);
   border-radius: var(--radius-sm);
-  background: linear-gradient(120deg, rgba(201, 242, 132, 0.28), rgba(142, 217, 60, 0.08) 58%, var(--surface-2));
+  background: linear-gradient(120deg, var(--cat-peach), rgba(243, 161, 102, 0.12) 58%, var(--surface-2));
   text-align: left;
   transition: transform 0.12s ease;
 }
@@ -461,10 +469,10 @@ function goBack() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
-  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
+  color: var(--cat-ink);
   font-size: 19px;
-  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.22);
+  box-shadow: 0 6px 14px var(--cat-shadow);
 }
 
 .ai-banner-main {
@@ -490,6 +498,35 @@ function goBack() {
   margin-left: auto;
   color: var(--sub);
   font-size: 16px;
+}
+
+.record-greeting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--brand-cream), var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+
+.record-greeting-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.record-greeting-main b {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.record-greeting-main span {
+  font-size: 11.5px;
+  color: var(--ink-soft);
 }
 
 .ai-sheet {

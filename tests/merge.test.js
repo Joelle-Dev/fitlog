@@ -94,6 +94,50 @@ test('dedupeSessions：同日同动作只留信息更全的一条', () => {
   assert.equal(kept.id, 's-seed');
 });
 
+test('mergeImport：体重记录同日期只补空缺，不同日期新增', () => {
+  const existing = {
+    sessions: [],
+    exercises: [],
+    equipment: [],
+    plans: [],
+    metrics: [{ id: 'm-mine', date: '2026-12-20', weightKg: 70, note: '', updatedAt: '2026-12-20T08:00:00.000Z' }]
+  };
+  const incoming = {
+    sessions: [],
+    exercises: [],
+    equipment: [],
+    plans: [],
+    metrics: [
+      { id: 'm-other', date: '2026-12-20', weightKg: 69, note: '空腹', updatedAt: '2026-12-20T09:00:00.000Z' },
+      { id: 'm-new', date: '2026-12-21', weightKg: 69.5, note: '', updatedAt: '2026-12-21T08:00:00.000Z' }
+    ]
+  };
+  const { writes, stats } = mergeImport(existing, incoming);
+  assert.equal(stats.metrics.merged, 1);
+  assert.equal(stats.metrics.added, 1);
+  assert.equal(writes.metrics.length, 2);
+  const patched = writes.metrics.find((item) => item.id === 'm-mine');
+  assert.equal(patched.weightKg, 70);
+  assert.equal(patched.note, '空腹');
+  assert.ok(writes.metrics.some((item) => item.id === 'm-new'));
+});
+
+test('dedupeAll：同日体重只留最新更新的一条', () => {
+  const result = dedupeAll({
+    sessions: [],
+    exercises: [],
+    equipment: [],
+    plans: [],
+    metrics: [
+      { id: 'm-old', date: '2026-12-20', weightKg: 70, updatedAt: '2026-12-20T08:00:00.000Z' },
+      { id: 'm-new', date: '2026-12-20', weightKg: 69.5, updatedAt: '2026-12-20T09:00:00.000Z' }
+    ]
+  });
+  assert.equal(result.data.metrics.length, 1);
+  assert.equal(result.data.metrics[0].id, 'm-new');
+  assert.deepEqual(result.remove.metrics, ['m-old']);
+});
+
 test('dedupeAll：同名动作/器材合并，课程引用改到保留的 id', () => {
   const data = {
     sessions: [

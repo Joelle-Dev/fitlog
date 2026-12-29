@@ -230,7 +230,27 @@ function remapExerciseIds(item, equipmentIdMap) {
 }
 
 // 把本机已有的记录去重：同名动作/器材、同日同动作课程各留一条，其余合并后删除
-export function dedupeAll({ sessions = [], exercises = [], equipment = [], plans = [] }) {
+function dedupeMetrics(metrics = []) {
+  const byDate = new Map();
+  const removeIds = [];
+  let merged = 0;
+  for (const item of metrics) {
+    const key = item.date || item.id;
+    const prev = byDate.get(key);
+    if (!prev) {
+      byDate.set(key, item);
+      continue;
+    }
+    const keep = String(item.updatedAt || '') > String(prev.updatedAt || '') ? item : prev;
+    const drop = keep === item ? prev : item;
+    byDate.set(key, keep);
+    removeIds.push(drop.id);
+    merged += 1;
+  }
+  return { metrics: [...byDate.values()], removeIds, merged };
+}
+
+export function dedupeAll({ sessions = [], exercises = [], equipment = [], plans = [], metrics = [] }) {
   const equipmentResult = dedupeByName(equipment, mergeEquipmentInto);
   const exerciseResult = dedupeByName(
     (exercises || []).map((item) => remapExerciseIds(item, equipmentResult.idMap)),
@@ -241,23 +261,27 @@ export function dedupeAll({ sessions = [], exercises = [], equipment = [], plans
   );
   const remappedPlans = (plans || []).map((plan) => remapPlan(plan, exerciseResult.idMap));
   const sessionResult = dedupeSessions(remappedSessions);
+  const metricResult = dedupeMetrics(metrics);
 
   return {
     data: {
       sessions: sessionResult.sessions,
       exercises: exerciseResult.keep.map((item) => remapExerciseIds(item, equipmentResult.idMap)),
       equipment: equipmentResult.keep,
-      plans: remappedPlans
+      plans: remappedPlans,
+      metrics: metricResult.metrics
     },
     remove: {
       sessions: sessionResult.removeIds,
       exercises: exerciseResult.removeIds,
-      equipment: equipmentResult.removeIds
+      equipment: equipmentResult.removeIds,
+      metrics: metricResult.removeIds
     },
     merged: {
       sessions: sessionResult.merged,
       exercises: exerciseResult.merged,
-      equipment: equipmentResult.merged
+      equipment: equipmentResult.merged,
+      metrics: metricResult.merged
     }
   };
 }
@@ -271,9 +295,10 @@ export function mergeImport(existing, incoming) {
     sessions: { added: 0, merged: 0 },
     exercises: { added: 0, merged: 0 },
     equipment: { added: 0, merged: 0 },
-    plans: { added: 0, merged: 0 }
+    plans: { added: 0, merged: 0 },
+    metrics: { added: 0, merged: 0 }
   };
-  const writes = { sessions: [], exercises: [], equipment: [], plans: [] };
+  const writes = { sessions: [], exercises: [], equipment: [], plans: [], metrics: [] };
   const equipmentIdMap = new Map();
   const exerciseIdMap = new Map();
 
@@ -397,6 +422,43 @@ export function mergeImport(existing, incoming) {
       byId.set(item.id, item);
       byName.set(nameKey(item.name), item);
       stats.plans.added += 1;
+    }
+  }
+
+  // 体重记录：同 id / 同日期只补不覆盖
+  {
+    const byId = new Map((existing.metrics || []).map((item) => [item.id, item]));
+    const byDate = new Map((existing.metrics || []).map((item) => [item.date, item]));
+    for (const item of incoming.metrics || []) {
+      if (byId.has(item.id)) {
+        stats.metrics.merged += 1;
+        continue;
+      }
+      const match = byDate.get(item.date);
+      if (match) {
+        const merged = { ...match };
+        let changed = false;
+        if (!merged.weightKg && item.weightKg) {
+          merged.weightKg = item.weightKg;
+          changed = true;
+        }
+        if (!merged.note && item.note) {
+          merged.note = item.note;
+          changed = true;
+        }
+        if (changed) {
+          merged.updatedAt = new Date().toISOString();
+          byId.set(match.id, merged);
+          byDate.set(match.date, merged);
+          pushOrReplace(writes.metrics, merged);
+        }
+        stats.metrics.merged += 1;
+        continue;
+      }
+      writes.metrics.push(item);
+      byId.set(item.id, item);
+      byDate.set(item.date, item);
+      stats.metrics.added += 1;
     }
   }
 

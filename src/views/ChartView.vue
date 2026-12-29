@@ -220,7 +220,7 @@ function onPick(item) {
         </div>
       </template>
 
-      <EmptyState v-else-if="ready" emoji="📈" text="先记几节课，这里会画出你的进步">
+      <EmptyState v-else-if="ready" cat mood="cheer" text="先记几节课，果冻就能画出你的进步">
         <van-button size="small" round type="primary" @click="router.push('/record')">记一节课</van-button>
       </EmptyState>
     </div>

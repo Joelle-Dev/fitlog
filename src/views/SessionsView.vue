@@ -88,7 +88,7 @@ function groupVolume(items) {
           </section>
         </template>
 
-        <EmptyState v-else emoji="📖" text="还没有课程记录，从今天这节课开始">
+        <EmptyState v-else cat text="还没有课程记录，果冻等你开张">
           <van-button size="small" round type="primary" @click="router.push('/record')">记一节课</van-button>
         </EmptyState>
       </template>
@@ -116,31 +116,6 @@ function groupVolume(items) {
 </template>
 
 <style scoped>
-.nav-add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 32px;
-  padding: 0 11px 0 8px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
-  color: var(--accent-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.2);
-}
-
-.nav-add .van-icon {
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.nav-add:active {
-  transform: scale(0.94);
-}
 
 .nav-link {
   border: none;

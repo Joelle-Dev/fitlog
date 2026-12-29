@@ -195,7 +195,7 @@ function onDelete() {
       </div>
     </div>
 
-    <EmptyState v-else-if="ready" emoji="🔍" text="找不到这节课了" />
+    <EmptyState v-else-if="ready" cat mood="curious" text="果冻也没找到这节课" />
 
     <div v-if="ready && session" class="sticky-bar" :class="{ 'sticky-bar--inline': embedded }">
       <van-button round plain type="default" class="btn-sm" @click="leaveTo(`/record?id=${session.id}`)">编辑</van-button>

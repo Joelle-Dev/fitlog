@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { haptic } from '../utils/haptics';
+import PawIcon from './PawIcon.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -17,6 +19,7 @@ const active = computed(() => route.meta.tab || '');
 
 function go(item) {
   if (active.value === item.name) return;
+  haptic(6);
   router.push(item.to);
 }
 </script>
@@ -33,7 +36,8 @@ function go(item) {
       @click="go(item)"
     >
       <span class="tab-icon">
-        <van-icon :name="item.icon" />
+        <PawIcon v-if="item.center" :size="24" />
+        <van-icon v-else :name="item.icon" />
       </span>
       <span class="tab-label">{{ item.label }}</span>
     </button>
@@ -53,7 +57,7 @@ function go(item) {
   background: var(--bar-bg);
   border-top: 1px solid var(--hairline-soft);
   border-radius: 24px 24px 0 0;
-  box-shadow: 0 -8px 30px rgba(26, 50, 73, 0.07);
+  box-shadow: 0 -8px 30px rgba(120, 78, 52, 0.09);
 }
 
 .tab {
@@ -94,17 +98,25 @@ function go(item) {
   transform: translateY(-1px);
 }
 
+.tab:active .tab-icon {
+  transform: scale(0.88);
+}
+
 .tab--center .tab-icon {
   width: 46px;
   height: 46px;
   margin-top: -24px;
   margin-bottom: 1px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #abeb62 0%, #8ad73a 100%);
-  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
+  color: var(--cat-ink);
   font-size: 23px;
-  box-shadow: 0 8px 18px rgba(95, 165, 20, 0.28), 0 0 0 4px var(--surface);
+  box-shadow: 0 8px 18px var(--cat-shadow), 0 0 0 4px var(--surface);
   transition: transform 0.15s ease;
+}
+
+.tab--center .tab-icon .paw-icon {
+  transform: rotate(-8deg);
 }
 
 .tab--center:active .tab-icon {

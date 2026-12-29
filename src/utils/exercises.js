@@ -5,7 +5,7 @@ export const MUSCLES = ['胸', '背', '腿', '臀', '肩', '臂', '核心', '有
 export const MUSCLE_COLORS = {
   胸: '#e5484d',
   背: '#3b82f6',
-  腿: '#88d632',
+  腿: '#e8935a',
   臀: '#f97316',
   肩: '#f59e0b',
   臂: '#a855f7',

@@ -35,6 +35,9 @@ npm run build:docs            # 构建并同步到 docs/（GitHub Pages）
 
 ## 数据与合并约定
 
+- 集合 store 统一走 `src/composables/createCollectionStore.js`；Worker 批量写入后通过 `src/lib/dataEvents.js` 通知各 store 自动刷新
+- 饮食计算在 `src/lib/nutrition.js` + `nutritionData.js`，页面拆在 `src/components/nutrition/`；体重记录 store 为 IndexedDB `metrics`（`useMetrics`），备份 schemaVersion 2 会带 `metrics` 与 `profile`（AI Key 不导出）
+
 - 同 id 记录导入时「只补不覆盖」（本机优先，补空缺字段与要点，`mergeImport`）；**同名动作 / 器材、同一天同样动作的课程自动合并**，规则在 `src/lib/merge.js`（名称比对忽略括号注释，如「点地单腿硬拉（Kickstand RDL）」=「点地单腿硬拉」）
 - 种子升级逻辑在 `src/lib/seed.js`：只覆盖用户没编辑过的预置记录（`updatedAt === createdAt` 视为机器写入）；退役动作 id 放 `RETIRED_EXERCISES`
 - 「恢复默认数据」（`resetToDefaults`）= 清空后重载种子：**初始化只含 3 节课 + 默认库**的保证，演示 / 测试残留一键清掉（设置 → 危险区）

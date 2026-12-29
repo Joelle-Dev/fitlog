@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MonthCalendar from '../components/MonthCalendar.vue';
+import CatMascot from '../components/CatMascot.vue';
 import SessionCard from '../components/SessionCard.vue';
 import { useSessions } from '../composables/useSessions.js';
 import { useExercises } from '../composables/useExercises.js';
@@ -226,9 +227,9 @@ onMounted(async () => {
       </template>
 
       <div v-else-if="ready" class="card day-empty">
-        <div class="day-empty-icon">📝</div>
-        <div class="day-empty-title">这一天还没有训练记录</div>
-        <div class="day-empty-sub">练完随手记下来，回头一眼看得清</div>
+        <div class="day-empty-icon"><CatMascot mood="curious" :size="48" /></div>
+        <div class="day-empty-title">果冻还没等到这一天的记录</div>
+        <div class="day-empty-sub">练完随手记下来，果冻帮你把日子点亮</div>
         <van-button size="small" round type="primary" @click="goRecord">记这一天</van-button>
       </div>
     </div>
@@ -457,14 +458,13 @@ onMounted(async () => {
 }
 
 .day-empty-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, var(--surface-2), rgba(136, 214, 50, 0.12));
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--surface-2), var(--cat-peach));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
 }
 
 .day-empty-title {

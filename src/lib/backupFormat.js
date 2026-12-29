@@ -1,10 +1,12 @@
 import { normalizeExercise, normalizeEquipment } from '../utils/exercises.js';
 import { normalizeSession } from '../utils/sessions.js';
 import { normalizePlan } from '../utils/plans.js';
+import { normalizeMetric } from '../utils/metrics.js';
+import { normalizeNutritionProfile } from '../utils/nutritionProfile.js';
 
 export const BACKUP_APP = 'fitlog';
 export const BACKUP_KIND = 'full';
-export const BACKUP_SCHEMA_VERSION = 1;
+export const BACKUP_SCHEMA_VERSION = 2;
 export const BACKUP_EXTENSION = '.fitlogbackup';
 export const BACKUP_MAX_SIZE = 100 * 1024 * 1024;
 
@@ -18,7 +20,15 @@ export function backupFileName(date = new Date()) {
   return `fitlog-${stamp}${BACKUP_EXTENSION}`;
 }
 
-export function buildBackupPayload({ sessions = [], exercises = [], equipment = [], plans = [] }) {
+export function buildBackupPayload({ sessions = [], exercises = [], equipment = [], plans = [], metrics = [], profile = null }) {
+  const data = {
+    sessions: sessions.map(normalizeSession),
+    exercises: exercises.map(normalizeExercise),
+    equipment: equipment.map(normalizeEquipment),
+    plans: plans.map(normalizePlan),
+    metrics: metrics.map(normalizeMetric)
+  };
+  if (profile && typeof profile === 'object') data.profile = normalizeNutritionProfile(profile);
   return {
     app: BACKUP_APP,
     kind: BACKUP_KIND,
@@ -28,14 +38,10 @@ export function buildBackupPayload({ sessions = [], exercises = [], equipment = 
       sessions: sessions.length,
       exercises: exercises.length,
       equipment: equipment.length,
-      plans: plans.length
+      plans: plans.length,
+      metrics: metrics.length
     },
-    data: {
-      sessions: sessions.map(normalizeSession),
-      exercises: exercises.map(normalizeExercise),
-      equipment: equipment.map(normalizeEquipment),
-      plans: plans.map(normalizePlan)
-    }
+    data
   };
 }
 
@@ -74,10 +80,13 @@ export function parseBackup(text) {
     sessions: list(data.sessions).map(normalizeSession),
     exercises: list(data.exercises).map(normalizeExercise),
     equipment: list(data.equipment).map(normalizeEquipment),
-    plans: list(data.plans).map(normalizePlan)
+    plans: list(data.plans).map(normalizePlan),
+    metrics: list(data.metrics).map(normalizeMetric),
+    profile: data.profile && typeof data.profile === 'object' ? normalizeNutritionProfile(data.profile) : null
   };
 }
 
 export function backupSummary(parsed) {
-  return `${parsed.sessions.length} 条训练 · ${parsed.exercises.length} 个动作 · ${parsed.plans.length} 个计划`;
+  const base = `${parsed.sessions.length} 条训练 · ${parsed.exercises.length} 个动作 · ${parsed.plans.length} 个计划`;
+  return parsed.metrics?.length ? `${base} · ${parsed.metrics.length} 条体重` : base;
 }

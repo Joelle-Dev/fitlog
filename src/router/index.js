@@ -58,6 +58,11 @@ const routes = [
     component: () => import('../views/PlanEditView.vue')
   },
   {
+    path: '/nutrition',
+    name: 'nutrition',
+    component: () => import('../views/NutritionView.vue')
+  },
+  {
     path: '/settings',
     name: 'settings',
     component: () => import('../views/SettingsView.vue')

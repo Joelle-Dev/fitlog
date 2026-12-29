@@ -298,8 +298,8 @@ async function onAddCue() {
   border: none;
   border-radius: 999px;
   padding: 6px 11px;
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
-  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
+  color: var(--cat-ink);
   font-size: 11.5px;
   font-weight: 800;
 }
@@ -374,8 +374,8 @@ async function onAddCue() {
   height: 34px;
   padding: 0 12px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
-  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
+  color: var(--cat-ink);
   font-size: 13px;
   font-weight: 700;
 }

@@ -121,9 +121,9 @@ defineExpose({ start, stop });
   gap: 10px;
   padding: 11px 12px 11px 14px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #275a8b 0%, #3477ae 100%);
-  color: #eaf3fb;
-  box-shadow: 0 14px 30px rgba(31, 74, 117, 0.24);
+  background: linear-gradient(135deg, #7a4a31 0%, #a8674a 100%);
+  color: #fff1e6;
+  box-shadow: 0 14px 30px rgba(120, 78, 52, 0.28);
   overflow: hidden;
 }
 
@@ -135,7 +135,7 @@ defineExpose({ start, stop });
   position: absolute;
   inset: 0;
   transform-origin: left center;
-  background: rgba(180, 238, 104, 0.2);
+  background: rgba(255, 225, 190, 0.22);
   pointer-events: none;
   transition: transform 0.25s linear;
 }
@@ -181,7 +181,7 @@ defineExpose({ start, stop });
   border-radius: 999px;
   padding: 6px 9px;
   background: rgba(255, 255, 255, 0.12);
-  color: #eaf3fb;
+  color: #fff1e6;
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;

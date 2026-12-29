@@ -4,23 +4,25 @@ import { buildBackupPayload, serializeBackup, parseBackup, backupFileName } from
 import { buildSessionsCsv, buildSetsCsv } from '../utils/csv.js';
 
 async function collectData() {
-  const [sessions, exercises, equipment, plans] = await Promise.all([
+  const [sessions, exercises, equipment, plans, metrics] = await Promise.all([
     getAll('sessions'),
     getAll('exercises'),
     getAll('equipment'),
-    getAll('plans')
+    getAll('plans'),
+    getAll('metrics')
   ]);
   return {
     sessions: sessions.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)),
     exercises,
     equipment,
-    plans
+    plans,
+    metrics: metrics.sort((a, b) => String(b.date).localeCompare(String(a.date)))
   };
 }
 
-async function backupExport() {
+async function backupExport(message) {
   const data = await collectData();
-  const payload = buildBackupPayload(data);
+  const payload = buildBackupPayload({ ...data, profile: message.profile || null });
   const text = serializeBackup(payload);
   const blob = new Blob([text], { type: 'application/json' });
   self.postMessage({
@@ -38,7 +40,7 @@ async function backupImport(message) {
 
   const mode = message.mode === 'merge' ? 'merge' : 'replace';
   if (mode === 'replace') {
-    for (const store of ['sessions', 'exercises', 'equipment', 'plans']) {
+    for (const store of ['sessions', 'exercises', 'equipment', 'plans', 'metrics']) {
       await clearStore(store);
     }
     await putMany('sessions', parsed.sessions);
@@ -46,15 +48,18 @@ async function backupImport(message) {
     await putMany('exercises', parsed.exercises);
     await putMany('equipment', parsed.equipment);
     await putMany('plans', parsed.plans);
+    await putMany('metrics', parsed.metrics);
     self.postMessage({
       type: 'backupImportDone',
       requestType: 'backupImport',
       mode,
+      profile: parsed.profile,
       counts: {
         sessions: parsed.sessions.length,
         exercises: parsed.exercises.length,
         equipment: parsed.equipment.length,
-        plans: parsed.plans.length
+        plans: parsed.plans.length,
+        metrics: parsed.metrics.length
       }
     });
     return;
@@ -68,16 +73,19 @@ async function backupImport(message) {
   await putMany('exercises', writes.exercises);
   await putMany('equipment', writes.equipment);
   await putMany('plans', writes.plans);
+  await putMany('metrics', writes.metrics);
 
   self.postMessage({
     type: 'backupImportDone',
     requestType: 'backupImport',
     mode,
+    profile: parsed.profile,
     counts: {
       sessions: stats.sessions.added,
       exercises: stats.exercises.added,
       equipment: stats.equipment.added,
-      plans: stats.plans.added
+      plans: stats.plans.added,
+      metrics: stats.metrics.added
     },
     stats
   });
@@ -91,7 +99,8 @@ async function dataDedupe() {
   await putMany('exercises', data.exercises);
   await putMany('equipment', data.equipment);
   await putMany('plans', data.plans);
-  for (const store of ['sessions', 'exercises', 'equipment']) {
+  await putMany('metrics', data.metrics);
+  for (const store of ['sessions', 'exercises', 'equipment', 'metrics']) {
     for (const id of removeIds[store]) await remove(store, id);
   }
   self.postMessage({
@@ -101,7 +110,8 @@ async function dataDedupe() {
     removed: {
       sessions: removeIds.sessions.length,
       exercises: removeIds.exercises.length,
-      equipment: removeIds.equipment.length
+      equipment: removeIds.equipment.length,
+      metrics: removeIds.metrics.length
     }
   });
 }
@@ -124,7 +134,7 @@ async function csvExport(message) {
 self.onmessage = async (event) => {
   const message = event.data || {};
   try {
-    if (message.type === 'backupExport') await backupExport();
+    if (message.type === 'backupExport') await backupExport(message);
     else if (message.type === 'backupImport') await backupImport(message);
     else if (message.type === 'csvExport') await csvExport(message);
     else if (message.type === 'dataDedupe') await dataDedupe();

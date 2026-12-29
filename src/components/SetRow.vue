@@ -141,9 +141,9 @@ function toggleUnit(set) {
 }
 
 .unit-btn.is-sec {
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
   border-color: var(--accent);
-  color: var(--accent-ink);
+  color: var(--cat-ink);
   font-weight: 800;
 }
 

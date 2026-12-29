@@ -134,7 +134,7 @@ function usageOf(item) {
       </template>
     </van-nav-bar>
 
-    <van-tabs v-model:active="activeTab">
+    <van-tabs v-model:active="activeTab" :swipeable="false">
       <van-tab name="exercises">
         <template #title>
           动作库 <span class="tab-count">{{ exercises.length }}</span>
@@ -199,7 +199,7 @@ function usageOf(item) {
             </div>
           </template>
 
-          <EmptyState v-else-if="ready" emoji="🏋️" text="动作库还空着，把教练教的动作记进来">
+          <EmptyState v-else-if="ready" cat text="动作库还空着，把教练教的动作交给果冻">
             <van-button size="small" round type="primary" @click="openExercise()">新建动作</van-button>
           </EmptyState>
         </div>
@@ -247,7 +247,7 @@ function usageOf(item) {
             </div>
           </template>
 
-          <EmptyState v-else-if="ready" emoji="🛠" text="把常用器材记下来，动作好归类">
+          <EmptyState v-else-if="ready" cat mood="curious" text="把常用器材记下来，果冻帮你归类">
             <van-button size="small" round type="primary" @click="openEquipment()">新建器材</van-button>
           </EmptyState>
         </div>
@@ -284,34 +284,10 @@ function usageOf(item) {
   flex: 1;
 }
 
-.nav-add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 32px;
-  padding: 0 11px 0 8px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
-  color: var(--accent-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.2);
-}
-
-.nav-add .van-icon {
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.nav-add:active {
-  transform: scale(0.94);
-}
 
 .tab-count {
   display: inline-block;
+  flex: none;
   margin-left: 4px;
   padding: 2px 6px;
   border-radius: 999px;

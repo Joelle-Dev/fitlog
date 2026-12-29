@@ -42,6 +42,30 @@ test('备份序列化与解析往返一致', () => {
   assert.equal(backupSummary(parsed), '1 条训练 · 1 个动作 · 1 个计划');
 });
 
+test('备份包含体重记录与饮食档案', () => {
+  const payload = buildBackupPayload({
+    ...data,
+    metrics: [{ id: 'm1', date: '2026-01-02', weightKg: 70.5, note: '空腹' }],
+    profile: {
+      gender: 'female',
+      heightCm: 165,
+      weightKg: 70.5,
+      age: 30,
+      goal: 'muscle',
+      level: 'intermediate',
+      cardioKcal: 200
+    }
+  });
+  const parsed = parseBackup(serializeBackup(payload));
+  assert.equal(parsed.metrics.length, 1);
+  assert.equal(parsed.metrics[0].weightKg, 70.5);
+  assert.equal(parsed.metrics[0].note, '空腹');
+  assert.equal(parsed.profile.gender, 'female');
+  assert.equal(parsed.profile.goal, 'muscle');
+  assert.equal(parsed.profile.cardioKcal, 200);
+  assert.match(backupSummary(parsed), /1 条体重/);
+});
+
 test('解析拒绝非法备份', () => {
   assert.throws(() => parseBackup('not json'), /读不出来/);
   assert.throws(() => parseBackup('{"app":"other"}'), /不是 fitlog/);
@@ -60,6 +84,8 @@ test('解析容忍缺字段与非数组数据', () => {
   assert.deepEqual(parsed.exercises, []);
   assert.deepEqual(parsed.equipment, []);
   assert.deepEqual(parsed.plans, []);
+  assert.deepEqual(parsed.metrics, []);
+  assert.equal(parsed.profile, null);
 });
 
 test('解析兼容 BOM、前后空白与二次编码文本', () => {

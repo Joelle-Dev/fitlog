@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import SessionCard from '../components/SessionCard.vue';
 import EmptyState from '../components/EmptyState.vue';
+import CatMascot from '../components/CatMascot.vue';
+import PawIcon from '../components/PawIcon.vue';
 import { useSessions } from '../composables/useSessions.js';
 import { usePlans } from '../composables/usePlans.js';
 import { buildStats, streakWeeks } from '../lib/stats.js';
@@ -19,10 +21,11 @@ const logoPreview = ref(false);
 const logoUrl = logoSrc();
 
 const QUICK = [
-  { to: '/calendar', label: '训练日历', icon: 'calendar-o', color: '#14b8a6' },
-  { to: '/plans', label: '训练计划', icon: 'bookmark-o', color: '#88d632' },
-  { to: '/library', label: '动作库', icon: 'apps-o', color: '#2c8cf0' },
-  { to: '/chart', label: '训练分析', icon: 'chart-trending-o', color: '#f59e0b' }
+  { to: '/calendar', label: '训练日历', icon: 'calendar-o', color: '#7fb6a0' },
+  { to: '/plans', label: '训练计划', icon: 'bookmark-o', color: '#e8935a' },
+  { to: '/library', label: '动作库', icon: 'apps-o', color: '#7ba7c7' },
+  { to: '/chart', label: '训练分析', icon: 'chart-trending-o', color: '#e3a857' },
+  { to: '/nutrition', label: '饮食计算', icon: 'balance-o', color: '#dd8574' }
 ];
 
 onMounted(async () => {
@@ -55,6 +58,30 @@ const weekDays = computed(() => {
 });
 
 const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).length);
+
+const greeting = computed(() => {
+  const hour = new Date().getHours();
+  if (hour < 5) return '夜深了';
+  if (hour < 11) return '早上好';
+  if (hour < 14) return '中午好';
+  if (hour < 18) return '下午好';
+  return '晚上好';
+});
+
+const trainedToday = computed(() => {
+  const today = dateKey(new Date());
+  return sessions.some((session) => dateKey(session.startedAt) === today);
+});
+
+const catMood = computed(() => (trainedToday.value || streak.value >= 2 ? 'cheer' : 'happy'));
+
+const catMessage = computed(() => {
+  if (!ready.value) return '果冻正在等你…';
+  if (trainedToday.value) return '今天已经记录啦，果冻给你拍拍爪～';
+  if (streak.value >= 2) return `已经连续 ${streak.value} 周有记录，今天也来盖个小爪印吧`;
+  if (lastSession.value) return '上一节课还在等你复盘，今天想练什么？';
+  return '从今天这节课开始，果冻陪你把训练攒起来';
+});
 </script>
 
 <template>
@@ -64,7 +91,10 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
         <button class="home-logo-badge" type="button" aria-label="放大查看 FITLOG" @click="logoPreview = true">
           <img class="home-logo" :src="logoUrl" alt="fitlog" />
         </button>
-        <span class="home-logo-text">FITLOG</span>
+        <div class="home-brand-text">
+          <span class="home-logo-text">FITLOG</span>
+          <span class="home-logo-sub">果冻陪你记录</span>
+        </div>
       </div>
       <button class="home-icon-btn" type="button" aria-label="设置" @click="router.push('/settings')">
         <van-icon name="setting-o" />
@@ -72,6 +102,17 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
     </header>
 
     <div class="page-body">
+      <section class="hello-card">
+        <div class="hello-cat">
+          <CatMascot :mood="catMood" :size="56" animate />
+        </div>
+        <div class="hello-main">
+          <div class="hello-title">{{ greeting }}，果冻陪你练</div>
+          <div class="hello-sub">{{ catMessage }}</div>
+        </div>
+        <PawIcon class="hello-paw" :size="22" />
+      </section>
+
       <section class="hero">
         <div class="hero-title">近 4 周训练</div>
         <div class="hero-metrics">
@@ -102,7 +143,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
             >
               <span class="week-label">{{ day.label }}</span>
               <span class="week-dot">
-                <van-icon v-if="day.trained" name="success" />
+                <PawIcon v-if="day.trained" :size="13" />
                 <template v-else>{{ day.day }}</template>
               </span>
             </div>
@@ -127,7 +168,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
             <van-icon name="play-circle-o" /> 照这节再练一次
           </button>
         </template>
-        <EmptyState v-else emoji="💪" text="还没记录，从今天这节课开始">
+        <EmptyState v-else cat text="果冻已经坐好啦，记下第一节课吧">
           <van-button size="small" round type="primary" @click="router.push('/record')">记第一节课</van-button>
         </EmptyState>
       </template>
@@ -195,7 +236,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   padding: 4px 6px;
   border: none;
   border-radius: 13px;
-  background: #fff6ef;
+  background: var(--brand-cream);
   box-shadow: inset 0 0 0 1px var(--ring), 0 3px 10px rgba(26, 50, 73, 0.05);
   cursor: pointer;
   transition: transform 0.12s ease;
@@ -211,6 +252,12 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   width: auto;
 }
 
+.home-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .home-logo-text {
   font-size: 18px;
   font-weight: 800;
@@ -220,13 +267,72 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   padding-top: 1px;
 }
 
+.home-logo-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sub);
+}
+
+.hello-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.hello-cat {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  background: var(--brand-cream);
+}
+
+.hello-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.hello-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.hello-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.hello-paw {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  color: var(--accent);
+  opacity: 0.18;
+  transform: rotate(-16deg);
+}
+
 .home-icon-btn {
   width: 38px;
   height: 38px;
   border-radius: 13px;
   border: 1px solid var(--hairline);
   background: var(--surface);
-  box-shadow: 0 3px 10px rgba(26, 50, 73, 0.05);
+  box-shadow: 0 3px 10px rgba(120, 78, 52, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -243,7 +349,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
 .week-strip {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--hero-line);
 }
 
 .week-strip-head {
@@ -258,7 +364,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
 
 .week-count {
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--accent-strong);
   opacity: 1;
 }
 
@@ -290,30 +396,31 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   justify-content: center;
   font-size: 10px;
   font-weight: 700;
-  color: rgba(234, 243, 251, 0.7);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--hero-text); opacity: 0.6;
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--hero-line);
   font-variant-numeric: tabular-nums;
 }
 
-.week-dot .van-icon {
+.week-dot .van-icon,
+.week-dot .paw-icon {
   font-size: 12px;
   font-weight: 800;
 }
 
 .week-day.is-trained .week-dot {
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
   border-color: var(--accent);
-  color: var(--accent-ink);
+  color: var(--cat-ink);
 }
 
 .week-day.is-today .week-dot {
-  box-shadow: 0 0 0 2px rgba(136, 214, 50, 0.55);
+  box-shadow: 0 0 0 2px rgba(243, 161, 102, 0.55);
 }
 
 .week-day.is-today .week-label {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 
 .tap {
@@ -353,16 +460,16 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
 
 .quick-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .quick-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 14px 4px 12px;
+  gap: 7px;
+  padding: 12px 2px 11px;
   border: 1px solid var(--hairline-soft);
   border-radius: var(--radius);
   background: var(--surface);
@@ -377,17 +484,17 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
 }
 
 .quick-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .quick-label {
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -401,7 +508,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: rgba(15, 31, 48, 0.5);
+  background: rgba(61, 39, 28, 0.5);
 }
 
 .logo-preview-card {
@@ -409,7 +516,7 @@ const weekTrained = computed(() => weekDays.value.filter((day) => day.trained).l
   width: min(320px, 82vw);
   aspect-ratio: 1 / 1;
   border-radius: 30px;
-  background: #fff6ef;
+  background: var(--brand-cream);
   box-shadow: 0 24px 60px rgba(15, 31, 48, 0.32), inset 0 0 0 1px var(--ring);
   display: flex;
   align-items: center;

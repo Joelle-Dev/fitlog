@@ -255,7 +255,7 @@ function onDelete() {
       <div v-else class="muted history-empty">练过的课会出现在这里</div>
     </div>
 
-    <EmptyState v-else-if="ready" emoji="🔍" text="找不到这个动作" />
+    <EmptyState v-else-if="ready" cat mood="curious" text="果冻也没找到这个动作" />
 
     <ExerciseFormSheet
       v-model:show="editShow"

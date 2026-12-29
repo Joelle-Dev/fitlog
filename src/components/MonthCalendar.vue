@@ -197,7 +197,7 @@ function cellLabel(day) {
 }
 
 .cal-cell.has-training {
-  background: rgba(136, 214, 50, 0.1);
+  background: var(--accent-soft);
 }
 
 
@@ -206,7 +206,7 @@ function cellLabel(day) {
 }
 
 .cal-cell.is-today {
-  box-shadow: inset 0 0 0 1.5px rgba(116, 190, 42, 0.72);
+  box-shadow: inset 0 0 0 1.5px rgba(217, 120, 63, 0.72);
 }
 
 .cal-cell.is-today .cal-num {
@@ -215,18 +215,18 @@ function cellLabel(day) {
 }
 
 .cal-cell.is-selected {
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
-  box-shadow: 0 6px 14px rgba(95, 165, 20, 0.22);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
+  box-shadow: 0 6px 14px var(--cat-shadow);
 }
 
 .cal-cell.is-selected .cal-num,
 .cal-cell.is-selected .cal-muscles {
-  color: var(--accent-ink);
+  color: var(--cat-ink);
   font-weight: 900;
 }
 
 .cal-cell.is-selected .cal-count {
-  color: var(--accent-ink);
+  color: var(--cat-ink);
 }
 
 .cal-cell.is-out {
@@ -242,7 +242,7 @@ function cellLabel(day) {
 }
 
 [data-theme='dark'] .cal-cell.has-training {
-  background: rgba(136, 214, 50, 0.12);
+  background: var(--accent-soft);
 }
 
 [data-theme='dark'] .cal-cell.is-selected {

@@ -5,7 +5,7 @@ const props = defineProps({
   values: { type: Array, default: () => [] },
   labels: { type: Array, default: () => [] },
   type: { type: String, default: 'line' },
-  color: { type: String, default: '#88d632' },
+  color: { type: String, default: '#e8935a' },
   unit: { type: String, default: '' },
   height: { type: Number, default: 160 }
 });

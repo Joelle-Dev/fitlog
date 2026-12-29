@@ -100,7 +100,7 @@ const meta = computed(() => {
   bottom: 14px;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: linear-gradient(135deg, #a9e85f 0%, #89d73a 100%);
+  background: linear-gradient(135deg, var(--cat-orange) 0%, var(--cat-orange-2) 100%);
   opacity: 0.9;
 }
 

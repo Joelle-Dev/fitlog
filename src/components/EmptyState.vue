@@ -1,13 +1,20 @@
 <script setup>
+import CatMascot from './CatMascot.vue';
+
 defineProps({
-  emoji: { type: String, default: '📭' },
-  text: { type: String, default: '这里还空着' }
+  emoji: { type: String, default: '🐾' },
+  text: { type: String, default: '这里还空着' },
+  cat: { type: Boolean, default: false },
+  mood: { type: String, default: 'happy' }
 });
 </script>
 
 <template>
   <div class="empty">
-    <div class="empty-icon">{{ emoji }}</div>
+    <div class="empty-visual">
+      <CatMascot v-if="cat" :mood="mood" :size="84" animate />
+      <div v-else class="empty-icon">{{ emoji }}</div>
+    </div>
     <div class="empty-text">{{ text }}</div>
     <div v-if="$slots.default" class="empty-action">
       <slot />
@@ -18,31 +25,38 @@ defineProps({
 <style scoped>
 .empty {
   background: var(--surface);
-  border-radius: var(--radius);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: 36px 20px;
+  padding: 26px 20px 30px;
   text-align: center;
+}
+
+.empty-visual {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto;
 }
 
 .empty-icon {
   width: 64px;
   height: 64px;
-  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 20px;
-  background: linear-gradient(135deg, var(--surface-2), rgba(136, 214, 50, 0.1));
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--surface-2), var(--cat-peach));
   font-size: 30px;
 }
 
 .empty-text {
-  margin-top: 14px;
+  margin-top: 10px;
   font-size: 14px;
-  color: var(--sub);
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .empty-action {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 </style>

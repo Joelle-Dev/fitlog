@@ -14,7 +14,7 @@ import {
 
 test('数据库建表与索引', async () => {
   const db = await openDB();
-  for (const store of ['sessions', 'exercises', 'equipment', 'plans']) {
+  for (const store of ['sessions', 'exercises', 'equipment', 'plans', 'metrics']) {
     assert.ok(db.objectStoreNames.contains(store));
   }
   const tx = db.transaction('sessions', 'readonly');

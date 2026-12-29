@@ -1,3 +1,5 @@
+import { emitDataChanged } from './dataEvents.js';
+
 let worker = null;
 
 function ensureWorker() {
@@ -16,6 +18,9 @@ function ensureWorker() {
     }
 
     pending.delete(message.requestType);
+    if (message.type === 'backupImportDone' || message.type === 'dataDedupeDone') {
+      emitDataChanged(message.type);
+    }
     if (message.type === 'error') {
       entry.reject(new Error(message.error || 'fitlog 没处理好数据，再试试吧'));
       return;
@@ -46,8 +51,8 @@ function request(type, payload = {}, { onProgress } = {}) {
   });
 }
 
-export function exportBackup() {
-  return request('backupExport');
+export function exportBackup(profile = null) {
+  return request('backupExport', { profile });
 }
 
 export function importBackup(text, mode = 'replace', options = {}) {

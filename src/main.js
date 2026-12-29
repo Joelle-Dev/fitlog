@@ -117,6 +117,55 @@ document.addEventListener(
   { passive: false }
 );
 
+// 禁止页面级左右滑动（横向橡皮筋 / 浏览器返回手势）；组件内横向滚动区与输入框除外。
+const H_SCROLL_SELECTOR = '.chip-scroll, [data-h-scroll], .van-tabs__nav--complete';
+let horizontalTouch = null;
+
+document.addEventListener(
+  'touchstart',
+  (event) => {
+    if (event.touches.length !== 1) {
+      horizontalTouch = null;
+      return;
+    }
+    const touch = event.touches[0];
+    const target = event.target instanceof Element ? event.target : null;
+    const allow = Boolean(
+      target && target.closest(`${H_SCROLL_SELECTOR}, input, textarea, select, [contenteditable="true"]`)
+    );
+    horizontalTouch = {
+      x: touch.clientX,
+      y: touch.clientY,
+      allow,
+      locked: false
+    };
+  },
+  { passive: true }
+);
+
+document.addEventListener(
+  'touchmove',
+  (event) => {
+    if (!horizontalTouch || horizontalTouch.allow || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - horizontalTouch.x;
+    const dy = touch.clientY - horizontalTouch.y;
+    if (!horizontalTouch.locked) {
+      if (Math.abs(dx) < 10) return;
+      if (Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+      horizontalTouch.locked = true;
+    }
+    if (event.cancelable) event.preventDefault();
+  },
+  { passive: false }
+);
+
+const clearHorizontalTouch = () => {
+  horizontalTouch = null;
+};
+document.addEventListener('touchend', clearHorizontalTouch, { passive: true });
+document.addEventListener('touchcancel', clearHorizontalTouch, { passive: true });
+
 // Vant 的 toast 没有 aria-live，屏幕阅读器不会播报。
 if (typeof MutationObserver === 'function') {
   const labelToast = (node) => {
