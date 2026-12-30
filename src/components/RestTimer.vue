@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { showToast } from 'vant';
+import { haptic } from '../utils/haptics.js';
 
 const active = ref(false);
 const paused = ref(false);
@@ -8,6 +9,40 @@ const totalSec = ref(60);
 const remainingMs = ref(0);
 let endAt = 0;
 let timer = null;
+let audioCtx = null;
+
+// iOS 不支持 navigator.vibrate，用提示音兜底（在点击开始时解锁音频权限）
+function unlockAudio() {
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (Ctor && !audioCtx) audioCtx = new Ctor();
+    if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
+  } catch {
+    audioCtx = null;
+  }
+}
+
+function playFinishSound() {
+  if (!audioCtx) return;
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    [0, 0.22, 0.44].forEach((offset) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.18);
+    });
+  } catch {
+    /* 忽略音频播放失败 */
+  }
+}
 
 const display = computed(() => {
   const total = Math.max(0, Math.ceil(remainingMs.value / 1000));
@@ -31,9 +66,8 @@ function finish() {
   clearTimer();
   active.value = false;
   paused.value = false;
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    navigator.vibrate([180, 80, 180]);
-  }
+  playFinishSound();
+  haptic([180, 80, 180]);
   showToast('休息结束，开始下一组');
 }
 
@@ -43,6 +77,7 @@ function tick() {
 }
 
 function start(seconds = 60) {
+  unlockAudio();
   const sec = Math.max(10, Math.round(Number(seconds) || 60));
   totalSec.value = sec;
   remainingMs.value = sec * 1000;
@@ -84,7 +119,24 @@ function stop() {
   paused.value = false;
 }
 
-onBeforeUnmount(clearTimer);
+function onVisibilityChange() {
+  if (!document.hidden && active.value && !paused.value) tick();
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  clearTimer();
+  try {
+    audioCtx?.close?.().catch?.(() => {});
+  } catch {
+    /* 忽略 */
+  }
+  audioCtx = null;
+});
 
 defineExpose({ start, stop });
 </script>
