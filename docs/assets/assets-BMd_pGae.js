@@ -1,0 +1,1 @@
+function c(o){return`${"./".replace(/\/?$/,"/")}${String(o).replace(/^\//,"")}`}function n(o){return`${c(o)}?v=3a38adbb56`}function e(){return n("icons/logo.jpg")}function t(){return n("icons/logo-body.jpg")}function s(){return n("icons/logo-arm.png")}export{t as a,s as b,e as l};
