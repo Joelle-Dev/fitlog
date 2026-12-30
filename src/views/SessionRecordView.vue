@@ -3,7 +3,6 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { showToast } from 'vant';
 import BlockEditor from '../components/BlockEditor.vue';
-import RestTimer from '../components/RestTimer.vue';
 import CatMascot from '../components/CatMascot.vue';
 import SparkIcon from '../components/SparkIcon.vue';
 import { useSpeechToText } from '../composables/useSpeechToText.js';
@@ -46,7 +45,6 @@ const timeValue = ref(timeToInputValue(draft.value.startedAt));
 const copySheetShow = ref(false);
 const planSheetShow = ref(false);
 const saving = ref(false);
-const restTimerRef = ref(null);
 const aiShow = ref(false);
 const aiText = ref('');
 const aiBusy = ref(false);
@@ -275,19 +273,6 @@ async function onSave() {
   }
 }
 
-const defaultRestSec = computed(() => {
-  const sets = draft.value.blocks.flatMap((block) => block.sets || []);
-  for (let i = sets.length - 1; i >= 0; i -= 1) {
-    const rest = Number(sets[i].restSec);
-    if (rest > 0) return rest;
-  }
-  return 60;
-});
-
-function startRest() {
-  restTimerRef.value?.start(defaultRestSec.value);
-}
-
 const rpeHint = computed(() => {
   const value = Number(draft.value.rpe);
   if (!draft.value.rpe || !Number.isFinite(value)) return '还没记录强度';
@@ -440,9 +425,6 @@ function goBack() {
     </div>
 
     <div class="sticky-bar">
-      <button class="rest-trigger" type="button" aria-label="组间休息计时" @click="startRest">
-        <van-icon name="clock-o" />
-      </button>
       <van-button type="primary" block round :loading="saving" @click="onSave">
         {{ isEdit ? '保存修改' : '收档这节课' }}
       </van-button>
@@ -533,8 +515,6 @@ function goBack() {
         </template>
       </div>
     </van-popup>
-
-    <RestTimer ref="restTimerRef" />
 
     <van-action-sheet v-model:show="copySheetShow" title="复制哪节课的动作？">
       <div class="sheet-list" v-swipe-close="() => (copySheetShow = false)">
@@ -892,27 +872,6 @@ function goBack() {
 
 .ai-run:disabled {
   opacity: 0.6;
-}
-
-.sticky-bar .rest-trigger {
-  flex: 0 0 48px;
-  height: 46px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink-soft);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 21px;
-  box-shadow: var(--shadow-sm);
-}
-
-.sticky-bar .rest-trigger:active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  transform: scale(0.96);
 }
 
 .info-card {
