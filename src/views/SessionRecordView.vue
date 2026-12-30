@@ -50,11 +50,36 @@ const restTimerRef = ref(null);
 const aiShow = ref(false);
 const aiText = ref('');
 const aiBusy = ref(false);
+const aiPreview = ref(null);
 const speech = useSpeechToText();
 
 watch(aiShow, (show) => {
-  if (!show && speech.listening.value) speech.stop();
+  if (!show) {
+    aiPreview.value = null;
+    if (speech.listening.value) speech.stop();
+  }
 });
+
+const previewKindLabel = computed(
+  () => SESSION_KINDS.find((item) => item.value === aiPreview.value?.result.kind)?.label || '未填类型'
+);
+
+function summarizeSets(item) {
+  if (!item.sets.length) return '未填组次';
+  const first = item.sets[0];
+  const varied = item.sets.some(
+    (set) => set.reps !== first.reps || set.weightKg !== first.weightKg || set.unit !== first.unit
+  );
+  if (varied) {
+    return `${item.sets.length}组 · ${item.sets
+      .slice(0, 4)
+      .map((set) => `${set.reps}${set.unit === 'sec' ? '秒' : '次'}${set.weightKg ? `×${set.weightKg}kg` : ''}`)
+      .join(' / ')}${item.sets.length > 4 ? ' …' : ''}`;
+  }
+  return `${item.sets.length}组 × ${first.reps}${first.unit === 'sec' ? '秒' : '次'}${
+    first.weightKg ? ` · ${first.weightKg}kg` : ''
+  }`;
+}
 
 const speechHint = computed(() => {
   if (speech.listening.value) return '正在听，说完点「停止」';
@@ -123,7 +148,7 @@ onMounted(async () => {
   }
 });
 
-// 贴一段话 → 解析 → 填进表单，并把动作存进动作库（教练原话存为要点）
+// 贴一段话 → 解析 → 预览确认 → 填进表单，并把动作存进动作库（教练原话存为要点）
 async function onAiParse() {
   if (speech.listening.value) speech.stop();
   const pending = speech.interim.value.trim();
@@ -136,6 +161,24 @@ async function onAiParse() {
   aiBusy.value = true;
   try {
     const { source, result, warning } = await parseNote(text);
+    aiPreview.value = { source, result, warning };
+  } catch (err) {
+    showToast(err.message || '解析失败');
+  } finally {
+    aiBusy.value = false;
+  }
+}
+
+function onAiBack() {
+  aiPreview.value = null;
+}
+
+async function onAiConfirm() {
+  const preview = aiPreview.value;
+  if (!preview) return;
+  const { source, result, warning } = preview;
+  aiBusy.value = true;
+  try {
     await ensureExercises();
     await ensureEquipment();
     if (result.startedAt) {
@@ -187,7 +230,7 @@ async function onAiParse() {
     const hint = warning || (source === 'ai' ? 'AI 已填好' : '本地规则已填好（设置里配 AI 会更准）');
     showToast(blocks.length ? `${hint} · ${blocks.length} 个动作，检查后保存` : `${hint}，动作请手动补`);
   } catch (err) {
-    showToast(err.message || '解析失败');
+    showToast(err.message || '填表失败');
   } finally {
     aiBusy.value = false;
   }
@@ -377,6 +420,7 @@ function goBack() {
         v-for="(block, index) in draft.blocks"
         :key="block.id"
         :block="block"
+        :index="index"
         :exclude-session-id="draft.id"
         @remove="draft.blocks.splice(index, 1)"
       />
@@ -406,39 +450,87 @@ function goBack() {
     <van-popup v-model:show="aiShow" position="bottom" round safe-area-inset-bottom>
       <div class="ai-sheet sheet-body" v-swipe-close="() => (aiShow = false)">
         <div class="sheet-handle"></div>
-        <div class="ai-sheet-title"><SparkIcon :size="18" /> AI 整理笔记</div>
-        <div class="ai-sheet-sub">把教练说的、自己记的整段贴进来，格式随意；教练的口令会存成动作要点</div>
-        <div class="voice-bar">
-          <button
-            type="button"
-            class="voice-btn"
-            :class="{ 'is-listening': speech.listening.value }"
-            @click="onToggleSpeech"
-          >
-            <van-icon :name="speech.listening.value ? 'volume-o' : 'audio'" />
-            {{ speech.listening.value ? '停止录音' : '语音输入' }}
-          </button>
-          <span class="voice-hint">{{ speechHint }}</span>
+        <div class="ai-sheet-title">
+          <SparkIcon :size="18" /> {{ aiPreview ? '解析结果确认' : 'AI 整理笔记' }}
         </div>
-        <div v-if="speech.listening.value" class="voice-live">
-          <span class="voice-dot"></span>
-          {{ speech.interim.value || '在听，直接说训练内容就行…' }}
-        </div>
-        <div v-else-if="speech.error.value" class="voice-error">{{ speech.error.value }}</div>
-        <van-field
-          v-model="aiText"
-          type="textarea"
-          rows="6"
-          class="soft-field"
-          placeholder="例如：12.24 练胸，哑铃卧推 12个4组60公斤，教练说肩胛骨收紧别耸肩；绳索夹胸 15个3组，顶峰停一下"
-        />
-        <div class="ai-sheet-tip muted">解析时只把这段文字发给设置里配置的 AI 服务；没配 Key 则用本地规则识别</div>
-        <div class="ai-sheet-actions">
-          <button type="button" class="chip chip--ghost" @click="aiShow = false">取消</button>
-          <button type="button" class="chip is-active ai-run" :disabled="aiBusy" @click="onAiParse">
-            {{ aiBusy ? '解析中…' : '解析并填表' }}
-          </button>
-        </div>
+        <template v-if="!aiPreview">
+          <div class="ai-sheet-sub">把教练说的、自己记的整段贴进来，格式随意；教练的口令会存成动作要点</div>
+          <div class="voice-bar">
+            <button
+              type="button"
+              class="voice-btn"
+              :class="{ 'is-listening': speech.listening.value }"
+              @click="onToggleSpeech"
+            >
+              <van-icon :name="speech.listening.value ? 'volume-o' : 'audio'" />
+              {{ speech.listening.value ? '停止录音' : '语音输入' }}
+            </button>
+            <span class="voice-hint">{{ speechHint }}</span>
+          </div>
+          <div v-if="speech.listening.value" class="voice-live">
+            <span class="voice-dot"></span>
+            {{ speech.interim.value || '在听，直接说训练内容就行…' }}
+          </div>
+          <div v-else-if="speech.error.value" class="voice-error">{{ speech.error.value }}</div>
+          <van-field
+            v-model="aiText"
+            type="textarea"
+            rows="6"
+            class="soft-field"
+            placeholder="例如：12.24 练胸，哑铃卧推 12个4组60公斤，教练说肩胛骨收紧别耸肩；绳索夹胸 15个3组，顶峰停一下"
+          />
+          <div class="ai-sheet-tip muted">解析时只把这段文字发给设置里配置的 AI 服务；没配 Key 则用本地规则识别</div>
+          <div class="ai-sheet-actions">
+            <button type="button" class="chip chip--ghost" @click="aiShow = false">取消</button>
+            <button type="button" class="chip is-active ai-run" :disabled="aiBusy" @click="onAiParse">
+              {{ aiBusy ? '解析中…' : '解析并填表' }}
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <div class="ai-sheet-sub">
+            识别到 {{ aiPreview.result.blocks.length }} 个动作，先核对再填进表单
+          </div>
+          <div v-if="aiPreview.warning" class="ai-preview-warn">{{ aiPreview.warning }}</div>
+          <div class="ai-preview-meta">
+            <span v-if="aiPreview.result.startedAt" class="preview-chip">
+              {{ formatDateTime(aiPreview.result.startedAt) }}
+            </span>
+            <span class="preview-chip">{{ previewKindLabel }}</span>
+            <span v-if="aiPreview.result.coach" class="preview-chip">教练 {{ aiPreview.result.coach }}</span>
+            <span v-if="aiPreview.result.muscles.length" class="preview-chip">
+              {{ aiPreview.result.muscles.join(' / ') }}
+            </span>
+            <span v-if="aiPreview.result.durationMin" class="preview-chip">
+              {{ aiPreview.result.durationMin }} 分钟
+            </span>
+            <span v-if="aiPreview.result.rpe" class="preview-chip">RPE {{ aiPreview.result.rpe }}</span>
+          </div>
+          <div v-if="aiPreview.result.notes" class="ai-preview-note">
+            小结：{{ aiPreview.result.notes }}
+          </div>
+          <div v-if="aiPreview.result.blocks.length" class="ai-preview-list">
+            <div v-for="(item, index) in aiPreview.result.blocks" :key="index" class="ai-preview-row">
+              <span class="ai-preview-index">{{ index + 1 }}</span>
+              <div class="ai-preview-main">
+                <b>{{ item.name }}</b>
+                <span>
+                  {{ summarizeSets(item) }}
+                  <template v-if="item.cueTexts.length || (item.tips && item.tips.length)">
+                    · {{ item.cueTexts.length + ((item.tips && item.tips.length) || 0) }} 条要点
+                  </template>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="ai-preview-empty muted">没识别到动作，确认后手动补</div>
+          <div class="ai-sheet-actions">
+            <button type="button" class="chip chip--ghost" :disabled="aiBusy" @click="onAiBack">返回改字</button>
+            <button type="button" class="chip is-active ai-run" :disabled="aiBusy" @click="onAiConfirm">
+              {{ aiBusy ? '填入中…' : '确认填表' }}
+            </button>
+          </div>
+        </template>
       </div>
     </van-popup>
 
@@ -599,6 +691,104 @@ function goBack() {
   margin-top: 8px;
   font-size: 11px;
   line-height: 1.5;
+}
+
+.ai-preview-warn {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ai-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.preview-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ai-preview-note {
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.ai-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 42vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.ai-preview-list::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-preview-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ai-preview-index {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ai-preview-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ai-preview-main b {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.ai-preview-main span {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.45;
+}
+
+.ai-preview-empty {
+  padding: 18px 8px;
+  text-align: center;
 }
 
 .voice-bar {

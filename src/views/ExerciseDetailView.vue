@@ -348,7 +348,8 @@ function onDelete() {
 
 .edit-btn {
   flex: none;
-  padding: 6px 8px;
+  min-height: 36px;
+  padding: 6px 10px;
 }
 
 .note {
@@ -407,18 +408,25 @@ function onDelete() {
 }
 
 .circle-btn {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
   color: var(--sub);
   font-size: 11px;
+}
+
+.circle-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .circle-btn:active {

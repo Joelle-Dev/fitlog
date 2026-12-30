@@ -1131,6 +1131,7 @@ input {
 .page--sheet {
   min-height: 0;
   padding-bottom: 0;
+  background: transparent;
 }
 
 .page--sheet .page-body {
@@ -1173,16 +1174,24 @@ input {
 }
 
 .icon-mini {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border: none;
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--ink-soft);
   font-size: 15px;
+}
+
+/* 视觉 34px，透明热区补到 40px */
+.icon-mini::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
 }
 
 .icon-mini:active {

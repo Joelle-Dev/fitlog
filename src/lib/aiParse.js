@@ -36,7 +36,7 @@ const SYSTEM_PROMPT = (today) => [
   '规则：',
   '1. date 没写年份就用今年；kind：私教课=pt、自主训练=solo、体能测试=test',
   '2. 教练说的口令原样进 cueTexts，不改写；组备注才写 sets 的 note，口令绝不放 note',
-  '3. 组次必须按组数全部展开：「12个4组60公斤」= sets 里 4 个一样的条目 {"reps":12,"weightKg":60,"unit":"reps","restSec":60,"note":""}；「30秒2组」= 2 个 {"reps":30,"weightKg":0,"unit":"sec","restSec":30,"note":""}',
+  '3. 组次必须按组数全部展开：「12个4组60公斤」= sets 里 4 个一样的条目 {"reps":12,"weightKg":60,"unit":"reps","restSec":60,"note":""}；「30秒2组」= 2 个 {"reps":30,"weightKg":0,"unit":"sec","restSec":30,"note":""}；只写时长没写组数（如「平板支撑1分钟」「平板支撑一分钟」）按 1 组展开，1 分钟 = 60 秒 {"reps":60,"weightKg":0,"unit":"sec","restSec":30,"note":""}',
   '4. tips 是你为这个动作写的讲解，2~5 条，每条 ≤30 字，以「姿势：/发力：/呼吸：/感觉：/易错点：/原理：」之一开头',
   '5. 识别不了的碎片文字放 notes，不要硬塞进 blocks',
   '示例——输入：练手臂，哑铃弯举 10个2组20公斤，教练说大臂夹紧',

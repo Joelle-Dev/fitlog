@@ -12,6 +12,7 @@ import { formatDateShort } from '../utils/format.js';
 
 const props = defineProps({
   block: { type: Object, required: true },
+  index: { type: Number, default: -1 },
   showCues: { type: Boolean, default: true },
   excludeSessionId: { type: String, default: '' }
 });
@@ -118,6 +119,7 @@ async function onAddCue() {
 <template>
   <div class="card block-card">
     <div class="block-head">
+      <span v-if="index >= 0" class="block-index">{{ index + 1 }}</span>
       <button class="block-name" type="button" @click="pickerShow = true">
         <span class="block-name-text">{{ block.name || '选择动作' }}</span>
         <van-icon name="arrow-down" class="block-name-arrow" />
@@ -199,6 +201,21 @@ async function onAddCue() {
   margin-bottom: 12px;
 }
 
+.block-index {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .block-name {
   flex: 1;
   min-width: 0;
@@ -227,18 +244,25 @@ async function onAddCue() {
 }
 
 .circle-btn {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--sub);
   font-size: 12px;
+}
+
+.circle-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
 }
 
 .circle-btn:active {
@@ -448,18 +472,25 @@ async function onAddCue() {
 }
 
 .cue-del {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--sub);
   font-size: 11px;
   border-radius: 50%;
+}
+
+.cue-del::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 
 .cue-del:active {

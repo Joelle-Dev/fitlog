@@ -49,12 +49,19 @@ const DATE_RE = /(\d{4})[-年./](\d{1,2})[-月./](\d{1,2})日?|(\d{1,2})[-月./]
 const TIME_RE = /(\d{1,2})[:点时](\d{2})?/;
 const WEIGHT_RE = /(\d+(?:\.\d+)?)\s*(?:kg|KG|公斤|斤)/;
 const RPE_RE = /rpe\s*[:：]?\s*(\d{1,2})/i;
-const DURATION_RE = /(\d{1,3})\s*分钟|(?:练了|时长|共)\s*(\d{1,3})\s*(?:分|min)/;
-// 组次常见写法：12个4组 / 4组12个 / 20次×3组 / 3组20次 / 30秒×2组
-const SET_REPS_FIRST = /(\d+)\s*(?:个|次)\s*[×xX*]?\s*(\d+)\s*组/;
-const SET_SETS_FIRST = /(\d+)\s*组\s*[×xX*]?\s*(\d+)\s*(?:个|次)/;
-const SET_SEC_FIRST = /(\d+)\s*秒\s*[×xX*]?\s*(\d+)\s*组/;
-const SET_SEC_SETS_FIRST = /(\d+)\s*组\s*[×xX*]?\s*(\d+)\s*秒/;
+const DURATION_RE = /(?:练了|时长|共|总共|用时)\s*(\d{1,3})\s*(?:分钟|分|min)|(\d{1,3})\s*分钟/;
+// 组次常见写法：12个4组 / 4组12个 / 20次×3组 / 3组20次 / 30秒×2组 / 十二个三组
+const NUM_TOKEN = '\\d+(?:\\.\\d+)?|[一二两三四五六七八九十]+';
+const SET_REPS_FIRST = new RegExp(`(${NUM_TOKEN})\\s*(?:个|次)\\s*[×xX*]?\\s*(${NUM_TOKEN})\\s*组`);
+const SET_SETS_FIRST = new RegExp(`(${NUM_TOKEN})\\s*组\\s*[×xX*]?\\s*(${NUM_TOKEN})\\s*(?:个|次)`);
+const SET_SEC_FIRST = new RegExp(`(${NUM_TOKEN})\\s*秒\\s*[×xX*]?\\s*(${NUM_TOKEN})\\s*组`);
+const SET_SEC_SETS_FIRST = new RegExp(`(${NUM_TOKEN})\\s*组\\s*[×xX*]?\\s*(${NUM_TOKEN})\\s*秒`);
+// 只写时长不写组数：平板支撑一分钟 / 平板支撑 60秒 / 靠墙静蹲1分钟3组 / 平板支撑 1:00
+const SET_MIN_ONLY = new RegExp(`(${NUM_TOKEN})\\s*(?:分钟|min)(?:\\s*[×xX*]?\\s*(${NUM_TOKEN})\\s*组)?`, 'i');
+const SET_SEC_ONLY = new RegExp(`(${NUM_TOKEN})\\s*秒(?:\\s*[×xX*]?\\s*(${NUM_TOKEN})\\s*组)?`);
+const CLOCK_RE = /(\d{1,2})\s*[:：]\s*([0-5]\d)/;
+const CN_DIGITS = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+const REST_NAME_RE = /^(?:休息|间歇|组间|组间休息|休息时间|间歇休息)$/;
 const CUE_PREFIX = /^(?:教练说|教练讲|教练[:：]|要点[:：]?|注意[:：]?|口令[:：]?)\s*/;
 
 export function emptyParseResult() {
@@ -77,22 +84,72 @@ const SET_RES = [
   { re: SET_SETS_FIRST, timed: false, repsFirst: false }
 ];
 
+function parseCnNumber(token) {
+  if (/^\d+(?:\.\d+)?$/.test(token)) return Number(token);
+  if (token.length === 1) return CN_DIGITS[token] ?? NaN;
+  const tenIndex = token.indexOf('十');
+  if (tenIndex >= 0) {
+    const tens = tenIndex === 0 ? 1 : CN_DIGITS[token[0]];
+    const ones = tenIndex === token.length - 1 ? 0 : CN_DIGITS[token[tenIndex + 1]];
+    if (tens != null && ones != null) return tens * 10 + ones;
+  }
+  return NaN;
+}
+
 // 所有组次写法里选最靠前的一个（同位置按时 / 次优先）
 function findSetAnchor(text) {
   let best = null;
+  const consider = (start, end, reps, setCount, unit) => {
+    if (!Number.isFinite(reps) || !Number.isFinite(setCount)) return;
+    if (best && start >= best.start) return;
+    best = { start, end, reps, setCount, unit };
+  };
   for (const candidate of SET_RES) {
     const match = candidate.re.exec(text);
     if (!match) continue;
-    if (best && match.index >= best.start) continue;
-    const first = Number(match[1]);
-    const second = Number(match[2]);
-    best = {
-      start: match.index,
-      end: match.index + match[0].length,
-      reps: candidate.repsFirst ? first : second,
-      setCount: candidate.repsFirst ? second : first,
-      unit: candidate.timed ? 'sec' : 'reps'
-    };
+    const first = parseCnNumber(match[1]);
+    const second = parseCnNumber(match[2]);
+    consider(
+      match.index,
+      match.index + match[0].length,
+      candidate.repsFirst ? first : second,
+      candidate.repsFirst ? second : first,
+      candidate.timed ? 'sec' : 'reps'
+    );
+  }
+  const minMatch = SET_MIN_ONLY.exec(text);
+  if (minMatch) {
+    const minutes = parseCnNumber(minMatch[1]);
+    const setCount = minMatch[2] ? parseCnNumber(minMatch[2]) : 1;
+    consider(
+      minMatch.index,
+      minMatch.index + minMatch[0].length,
+      Math.round(minutes * 60),
+      setCount,
+      'sec'
+    );
+  }
+  const secMatch = SET_SEC_ONLY.exec(text);
+  if (secMatch) {
+    const setCount = secMatch[2] ? parseCnNumber(secMatch[2]) : 1;
+    consider(
+      secMatch.index,
+      secMatch.index + secMatch[0].length,
+      parseCnNumber(secMatch[1]),
+      setCount,
+      'sec'
+    );
+  }
+  const clockMatch = CLOCK_RE.exec(text);
+  if (clockMatch) {
+    const seconds = Number(clockMatch[1]) * 60 + Number(clockMatch[2]);
+    consider(
+      clockMatch.index,
+      clockMatch.index + clockMatch[0].length,
+      seconds,
+      1,
+      'sec'
+    );
   }
   return best;
 }
@@ -125,6 +182,8 @@ function cleanName(chunk) {
   if (text.length > 6 && !text.includes('/') && text.includes(' ')) {
     text = text.split(/\s+/).pop();
   }
+  // 「下拉练背」「卧推练胸」：去掉尾部说明部位的「练X」
+  text = text.replace(/练(?:胸|背|腿|臀|肩|臂|核心)$/, '').trim();
   return text;
 }
 
@@ -189,16 +248,34 @@ export function parseNoteRules(text, { now = new Date() } = {}) {
   if (coachMatch && !/说|讲/.test(coachMatch[1])) result.coach = coachMatch[1];
   const rpeMatch = source.match(RPE_RE);
   if (rpeMatch) result.rpe = Math.min(10, Math.max(1, Number(rpeMatch[1])));
-  const durationMatch = source.match(DURATION_RE);
-  if (durationMatch) result.durationMin = Number(durationMatch[1] || durationMatch[2]);
   const muscles = MUSCLES.filter((muscle) => new RegExp(`练${muscle}|${muscle}[部课训练\\s]`).test(source));
   if (muscles.length) result.muscles = muscles;
   else if (/全身|循环|体能/.test(source)) result.muscles = ['全身'];
 
   const lines = source.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-  for (const line of lines) {
+  for (let line of lines) {
     const anchors = findAllSetAnchors(line);
-    if (!anchors.length) {
+    // 先顺序算出每个动作的名字区间和「组次 + 重量」区间
+    let prevClauseEnd = 0;
+    for (const anchor of anchors) {
+      const before = line.slice(prevClauseEnd, anchor.start);
+      const cut = Math.max(before.lastIndexOf('，'), before.lastIndexOf(','), before.lastIndexOf('；'), before.lastIndexOf(';')) + 1;
+      anchor.nameStart = prevClauseEnd + cut;
+      anchor.name = cleanName(line.slice(anchor.nameStart, anchor.start));
+      const weightMatch = line.slice(anchor.end, anchor.end + 16).match(WEIGHT_RE);
+      anchor.weightKg = weightMatch ? Number(weightMatch[1]) : 0;
+      anchor.clauseEnd = anchor.end + (weightMatch ? weightMatch.index + weightMatch[0].length : 0);
+      prevClauseEnd = anchor.clauseEnd;
+    }
+    const validAnchors = anchors.filter((anchor) => anchor.name && !REST_NAME_RE.test(anchor.name));
+    if (!validAnchors.length) {
+      if (/^(?:组间)?(?:休息|间歇)/.test(line)) continue;
+      const durationMatch = line.match(DURATION_RE);
+      if (durationMatch) {
+        if (!result.durationMin) result.durationMin = Number(durationMatch[1] || durationMatch[2]);
+        line = line.replace(durationMatch[0], ' ').trim();
+        if (!line) continue;
+      }
       if (isContextLine(line)) continue;
       const cues = splitCues(line);
       const isNote = NOTE_HINTS.test(line) || !result.blocks.length;
@@ -209,22 +286,10 @@ export function parseNoteRules(text, { now = new Date() } = {}) {
       }
       continue;
     }
-    // 先顺序算出每个动作的名字区间和「组次 + 重量」区间
-    let prevClauseEnd = 0;
-    for (const anchor of anchors) {
-      const before = line.slice(prevClauseEnd, anchor.start);
-      const cut = Math.max(before.lastIndexOf('，'), before.lastIndexOf(','), before.lastIndexOf('；'), before.lastIndexOf(';')) + 1;
-      anchor.nameStart = prevClauseEnd + cut;
-      const weightMatch = line.slice(anchor.end, anchor.end + 16).match(WEIGHT_RE);
-      anchor.weightKg = weightMatch ? Number(weightMatch[1]) : 0;
-      anchor.clauseEnd = anchor.end + (weightMatch ? weightMatch.index + weightMatch[0].length : 0);
-      prevClauseEnd = anchor.clauseEnd;
-    }
     // 名字取组次前紧挨着的一段；组次后面的碎片是这个动作的要点
-    anchors.forEach((anchor, index) => {
-      const name = cleanName(line.slice(anchor.nameStart, anchor.start));
-      if (!name) return;
-      const tailEnd = index + 1 < anchors.length ? anchors[index + 1].nameStart : line.length;
+    validAnchors.forEach((anchor, index) => {
+      const name = anchor.name;
+      const tailEnd = index + 1 < validAnchors.length ? validAnchors[index + 1].nameStart : line.length;
       result.blocks.push({
         name,
         muscle: guessMuscle(name, line.slice(Math.max(0, anchor.nameStart - 8), anchor.start)),

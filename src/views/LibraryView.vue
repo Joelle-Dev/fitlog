@@ -12,11 +12,7 @@ import { useExercises } from '../composables/useExercises.js';
 import { useEquipment } from '../composables/useEquipment.js';
 
 const router = useRouter();
-const {
-  exercises,
-  ensure: ensureExercises,
-  remove: removeExercise
-} = useExercises();
+const { exercises, ensure: ensureExercises } = useExercises();
 const {
   equipment,
   ensure: ensureEquipment,
@@ -40,12 +36,23 @@ onMounted(async () => {
   ready.value = true;
 });
 
+function exerciseHaystack(item) {
+  return [
+    item.name,
+    item.note || '',
+    namesOf(item.equipmentIds).join(' '),
+    ...(item.cues || []).map((cue) => cue.text)
+  ]
+    .join('\n')
+    .toLowerCase();
+}
+
 const filteredExercises = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
   return exercises.filter((item) => {
     if (origin.value && originOf(item) !== origin.value) return false;
     if (muscle.value && item.muscle !== muscle.value) return false;
-    if (kw && !item.name.toLowerCase().includes(kw)) return false;
+    if (kw && !exerciseHaystack(item).includes(kw)) return false;
     return true;
   });
 });
@@ -83,20 +90,6 @@ function openExercise(item = null) {
 function openEquipment(item = null) {
   editingEquipment.value = item;
   equipmentSheetShow.value = true;
-}
-
-function onDeleteExercise(item) {
-  showConfirmDialog({
-    title: `删除「${item.name}」？`,
-    message: '动作要点也会一起删除，历史课程里的记录不受影响。',
-    confirmButtonText: '删除',
-    confirmButtonColor: '#e5484d'
-  })
-    .then(async () => {
-      await removeExercise(item.id);
-      showToast('动作已删除');
-    })
-    .catch(() => {});
 }
 
 function onDeleteEquipment(item) {
@@ -140,7 +133,7 @@ function usageOf(item) {
           动作库 <span class="tab-count">{{ exercises.length }}</span>
         </template>
         <div class="page-body">
-          <van-search v-model="keyword" class="lib-search" placeholder="搜索动作" />
+          <van-search v-model="keyword" class="lib-search" placeholder="搜索动作、要点、器材" />
           <div class="seg origin-seg">
             <button class="seg-btn" :class="{ 'is-active': !origin }" type="button" @click="origin = ''">全部</button>
             <button
@@ -191,9 +184,6 @@ function usageOf(item) {
                 <span v-if="item.cues.length" class="cue-count">{{ item.cues.length }} 要点</span>
                 <button class="icon-mini" type="button" aria-label="编辑动作" @click.stop="openExercise(item)">
                   <van-icon name="edit" />
-                </button>
-                <button class="icon-mini icon-mini--danger" type="button" aria-label="删除动作" @click.stop="onDeleteExercise(item)">
-                  <van-icon name="delete-o" />
                 </button>
               </div>
             </div>
@@ -282,6 +272,14 @@ function usageOf(item) {
 
 .origin-seg .seg-btn {
   flex: 1;
+}
+
+/* Vant 标题默认 line-clamp，窄屏会把「动作库 + 数量」截成省略号 */
+.library-tabs :deep(.van-tab__text--ellipsis) {
+  display: inline-flex;
+  align-items: center;
+  overflow: visible;
+  -webkit-line-clamp: unset;
 }
 
 .tab-count {
